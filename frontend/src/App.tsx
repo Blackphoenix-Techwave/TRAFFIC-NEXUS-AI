@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { REPORT_PATH, ReportScreen } from "@/screens/report-screen";
 import { ROUTE_PATH, RouteScreen } from "@/screens/route-screen";
 import { navigate, usePathname } from "@/screens/router";
 import { SEARCH_PATH, SearchScreen } from "@/screens/search-screen";
@@ -34,6 +35,7 @@ export function App() {
       />
     );
   }
+  if (path === REPORT_PATH) return <ReportScreen />;
   if (path === ROUTE_PATH) {
     return (
       <RouteScreen

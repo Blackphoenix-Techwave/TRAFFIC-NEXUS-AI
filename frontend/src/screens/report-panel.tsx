@@ -36,13 +36,13 @@ export function triageOf(incidents: unknown, id: string): Triage {
   return { status, type: t };
 }
 
-function reportError(e: unknown): string {
+export function reportError(e: unknown): string {
   if (e instanceof ApiError && e.code === "AI_UNAVAILABLE") return R.aiUnavailable;
   return tripErrorMessage(e);
 }
 
 /** ติดตามผลคัดกรองของ AI จนเสร็จหรือครบจำนวนครั้ง */
-function useTriage(id: string | null, intervalMs: number) {
+export function useTriage(id: string | null, intervalMs: number = TRIAGE_POLL_MS) {
   const [triage, setTriage] = useState<Triage | null>(null);
   useEffect(() => {
     if (!id) {
@@ -171,7 +171,7 @@ export function ReportForm({
 }
 
 /** แผนที่สำหรับเลือกจุด (กดค้าง/คลิกขวา ตาม usePickPoint ของ FE4) */
-function ReportMap({
+export function ReportMap({
   point,
   onPick,
   onOutOfArea,

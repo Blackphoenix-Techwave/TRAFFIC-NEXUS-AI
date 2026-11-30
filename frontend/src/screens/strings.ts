@@ -91,6 +91,27 @@ export const SCREEN_STRINGS = {
     retry: "ลองใหม่",
   },
   // UX4: หน้าเจ้าหน้าที่
+  // D8-QuickReport (/report) ข้อความตาม specs/screens/D8-QuickReport.md
+  quickReport: {
+    title: "แจ้งเหตุด่วน",
+    question: "เกิดอะไรขึ้น?",
+    questionHint: "แตะครั้งเดียว ส่งทันที",
+    types: {
+      accident: "อุบัติเหตุ",
+      flood: "น้ำท่วม",
+      construction: "ก่อสร้าง / ปิดเลน",
+      jam: "รถติดสะสม",
+    },
+    detailed: "เรื่องอื่น หรือแจ้งแบบละเอียด →",
+    noPlace: "ยังไม่ได้ระบุตำแหน่ง",
+    myLocation: "ตำแหน่งของฉัน",
+    pickedPoint: "จุดที่เลือกบนแผนที่",
+    useMyLocation: "ใช้ตำแหน่งของฉัน",
+    locating: "กำลังหาตำแหน่ง",
+    needPlace: "ระบุตำแหน่งก่อน แล้วแตะประเภทเหตุ",
+    sending: "กำลังส่งรายงาน",
+    sentPrefix: "ส่งรายงานแล้ว:",
+  },
   // UX5: เครื่องมือ demo ในหน้าเจ้าหน้าที่ (คำขอทดสอบ และแจ้งเหตุ)
   demo: {
     heading: "เครื่องมือ demo",

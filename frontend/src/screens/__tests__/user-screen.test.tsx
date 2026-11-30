@@ -31,6 +31,12 @@ vi.mock("@/map/MapPanel", async () => {
   };
 });
 
+// jsdom ไม่มี pointer capture ที่ vaul เรียกเมื่อกดในแผงล่าง
+if (!Element.prototype.setPointerCapture) {
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+}
+
 const ITIC = {
   id: "itic-1",
   source: "itic",
