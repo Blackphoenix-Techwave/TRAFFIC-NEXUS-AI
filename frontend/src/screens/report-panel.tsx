@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import { ApiError, api, type LonLat } from "@/api/app";
-import { IncidentPins, MapPanel, PickedPoint, useIncidents, usePickPoint } from "@/map";
+import { CenterMark, IncidentPins, MapPanel, PickedPoint, pickCenter, useIncidents, usePickPoint } from "@/map";
 import { INCIDENT_TEXT } from "@/map/strings";
 import { ErrorText } from "@/ui/components/display-parts";
 import { Button } from "@/ui/primitives/button";
@@ -187,10 +187,24 @@ export function ReportMap({
   return (
     <section aria-label={R.mapLabel} className="flex flex-col gap-2">
       <p className="text-caption text-subtle-foreground">{R.pickHint}</p>
-      <MapPanel className="h-72 overflow-hidden rounded-lg border" onHandle={setMap}>
+      {/* ความสูงขั้นต่ำแทนความสูงคงที่: แถบ attribution และข้อจำกัดของข้อมูลขึ้นหลายบรรทัดบนมือถือได้โดยไม่ถูกตัด
+          และกรอบแผนที่ยังสูงพอให้ปุ่มควบคุมไม่บังเป้ากลาง */}
+      <MapPanel className="min-h-[36rem] overflow-hidden rounded-lg border" onHandle={setMap}>
         <IncidentPins incidents={incidents} />
         <PickedPoint point={point} />
+        <CenterMark />
       </MapPanel>
+      {/* ทางเลือกแทนการกดค้าง (WCAG 2.5.7): เลื่อนแผนที่ด้วยปุ่มแล้วใช้จุดกลาง */}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="w-fit"
+        disabled={!map}
+        onClick={() => pickCenter(map, { onPick, onOutOfArea })}
+      >
+        {INCIDENT_TEXT.useCenter}
+      </Button>
     </section>
   );
 }

@@ -17,6 +17,20 @@ export interface PickPointHandlers {
   onPick: (point: LonLat) => void;
   onOutOfArea?: (point: LonLat) => void;
 }
+/**
+ * ทางเลือกแทนการกดค้างและคลิกขวา (WCAG 2.5.7): ใช้จุดกลางแผนที่ ผู้ใช้เลื่อนแผนที่ด้วยปุ่มหรือคีย์บอร์ดได้
+ * จุดนอกพื้นที่บริการเรียก onOutOfArea เหมือนการเลือกด้วยท่าทาง ไม่มีแผนที่ = ไม่ทำอะไร
+ */
+export function pickCenter(
+  map: { getCenter: () => { lng: number; lat: number } } | null,
+  handlers: PickPointHandlers,
+): void {
+  if (!map) return;
+  const c = map.getCenter();
+  const point: LonLat = [c.lng, c.lat];
+  if (inServiceArea(point)) handlers.onPick(point);
+  else handlers.onOutOfArea?.(point);
+}
 interface TouchLike {
   lngLat: { lng: number; lat: number };
   points?: { x: number; y: number }[];

@@ -2,7 +2,7 @@ import { act, render, renderHook, screen, waitFor } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type { MapRef } from "react-map-gl/maplibre";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fromApiIncident, fromApiIncidents, IncidentPins, PickedPoint, pinLabel, useIncidents, usePickPoint } from "..";
+import { CenterMark, fromApiIncident, fromApiIncidents, IncidentPins, PickedPoint, pickCenter, pinLabel, useIncidents, usePickPoint } from "..";
 import { ageLong, ageMinutes, ageShort } from "../incidents/age";
 import { CLICK_GUARD_MS, inServiceArea, LONG_PRESS_MS } from "../incidents/pick-point";
 import { API_ITIC, API_USER, eventMap, NOW } from "./incident-fixtures";
@@ -54,6 +54,12 @@ describe("ตัวแปลงข้อมูลจาก API", () => {
     }
     expect(fromApiIncidents("ไม่ใช่รายการ")).toEqual([]);
     expect(fromApiIncidents([API_ITIC, null, API_USER])).toHaveLength(2);
+  });
+  it("roadName: เก็บชื่อถนน ค่าว่างหรือไม่ใช่ข้อความเป็น null", () => {
+    expect(fromApiIncident({ ...API_ITIC, roadName: " ถนนพระราม 4 " })?.roadName).toBe("ถนนพระราม 4");
+    expect(fromApiIncident({ ...API_ITIC, roadName: null })?.roadName).toBeNull();
+    expect(fromApiIncident({ ...API_ITIC, roadName: "  " })?.roadName).toBeNull();
+    expect(fromApiIncident({ ...API_ITIC, roadName: 5 })?.roadName).toBeNull();
   });
   it("ไม่มี unconfirmed ที่เป็น false ชัดเจน นับเป็นยังไม่ยืนยัน", () => {
     expect(fromApiIncident({ ...API_ITIC, unconfirmed: undefined })?.confirmed).toBe(false);
@@ -116,6 +122,11 @@ describe("IncidentPins", () => {
     expect(screen.getByRole("button", { name: /iTIC ยืนยันแล้ว · 5 นาทีที่แล้ว/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /ผู้ใช้ รอยืนยัน · 2 ชั่วโมงที่แล้ว/ })).toBeInTheDocument();
   });
+  it("มีชื่อถนนบอกว่า ใกล้ ถนนนั้น ไม่มีก็ไม่ใส่", () => {
+    const withRoad = fromApiIncident({ ...API_ITIC, roadName: "ถนนพระราม 4" })!;
+    expect(pinLabel(withRoad, NOW)).toContain("ใกล้ ถนนพระราม 4");
+    expect(pinLabel(itic, NOW)).not.toContain("ใกล้");
+  });
   it("เหตุที่ยังไม่ยืนยันเป็นขอบประ ส่วนที่ยืนยันแล้วไม่ใช่", () => {
     render(<IncidentPins incidents={[itic, user]} now={NOW} />);
     expect(screen.getByRole("button", { name: /ผู้ใช้ รอยืนยัน/ })).toHaveClass("border-dashed");
@@ -141,6 +152,30 @@ describe("PickedPoint", () => {
     rerender(<PickedPoint point={[100.5, 13.75]} />);
     expect(screen.getByRole("img", { name: "จุดที่เลือกแจ้งเหตุ" })).toBeInTheDocument();
     expect(container).not.toHaveTextContent("100.5");
+  });
+});
+describe("pickCenter (ทางเลือกแทนการกดค้าง)", () => {
+  const at = (lng: number, lat: number) => ({ getCenter: () => ({ lng, lat }) });
+  it("ส่งจุดกลางแผนที่เป็น [lon, lat]", () => {
+    const onPick = vi.fn();
+    pickCenter(at(100.5, 13.75), { onPick });
+    expect(onPick).toHaveBeenCalledWith([100.5, 13.75]);
+  });
+  it("จุดกลางนอกพื้นที่บริการไม่ส่งให้ฟอร์ม", () => {
+    const onPick = vi.fn();
+    const onOutOfArea = vi.fn();
+    pickCenter(at(99, 13.75), { onPick, onOutOfArea });
+    expect(onPick).not.toHaveBeenCalled();
+    expect(onOutOfArea).toHaveBeenCalledWith([99, 13.75]);
+  });
+  it("ไม่มีแผนที่ไม่ทำอะไร", () => {
+    const onPick = vi.fn();
+    pickCenter(null, { onPick });
+    expect(onPick).not.toHaveBeenCalled();
+  });
+  it("เครื่องหมายจุดกลางไม่รับการแตะ", () => {
+    render(<CenterMark />);
+    expect(screen.getByRole("img", { name: "จุดกลางแผนที่" })).toHaveClass("pointer-events-none");
   });
 });
 describe("inServiceArea", () => {
