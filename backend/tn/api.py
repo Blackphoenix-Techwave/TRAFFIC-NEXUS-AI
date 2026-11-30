@@ -345,6 +345,10 @@ def create_app(city: Any = None, model: Any = None, context: Any = None, planner
         return job.to_dict()
 
     app.include_router(api)
+    routers = getattr(planner, "routers", None)  # HD5: /distribution*, /testload
+    if callable(routers):
+        for r in routers(jobs):
+            app.include_router(r, prefix="/api")
     _include_optional(app)
     return app
 
@@ -397,11 +401,30 @@ def default_app() -> FastAPI:
         config.load()
     except ImportError:
         pass
-    model = None
-    try:
-        from .llm import model_from_env  # HD3
+    from .allocator import AIPlanner
+    from .distribution import Distributor
+    from .llm import LLMError, model_from_env
 
+    try:
         model = model_from_env()
-    except ImportError:
-        pass
-    return create_app(city=_load_city(), model=model)
+    except LLMError as e:
+        log.warning("AI not usable: %s", e.code)
+        model = None
+    city = _load_city()
+    trips = TripStore()
+    planner = AIPlanner(city, trips, Distributor(None, model))
+    planner.distributor.context = _load_context(city, planner.load_fn)
+    return create_app(city=city, model=model, context=planner.distributor.context, planner=planner, trips=trips)
+
+
+def _load_context(city: Any, load_fn: Any) -> Any:
+    """BE6's ContextService if present. tn.context.make_context(city=, load_fn=) is the expected entry point."""
+    try:
+        import tn.context as ctx_mod
+    except ModuleNotFoundError:
+        return None
+    make = getattr(ctx_mod, "make_context", None)
+    if callable(make):
+        return make(city=city, load_fn=load_fn)
+    log.warning("tn.context has no make_context(city=, load_fn=); AI runs without evidence")
+    return None
