@@ -239,10 +239,9 @@ def test_apply_triage_unknown_id_and_non_dict():
         s.apply_triage(a["id"], "no")
 
 
-def test_routing_not_implemented_and_city_kw_does_not_load_graph():
+def test_routing_returns_empty_for_now_and_city_kw_does_not_load_graph():
     s = IncidentStore(city=object())
-    with pytest.raises(NotImplementedError):
-        s.routing()
+    assert s.routing() == []
     assert "tn.city.core" not in sys.modules
 
 
@@ -258,6 +257,7 @@ def test_store_threadsafe_adds():
 def client(monkeypatch):
     app = FastAPI()
     app.include_router(routes.router, prefix="/api")
+    app.state.model = lambda messages, timeout_s: "{}"
     monkeypatch.setattr(live, "fetch", lambda: {"status": "live", "asOf": "2025-11-29T12:00:00+07:00", "stale": False,
                                                 "events": [ev("5")], "attribution": "attr"})
     with TestClient(app) as c:
@@ -348,10 +348,17 @@ def test_background_triage_failure_keeps_pending(client, monkeypatch, result):
     assert got["status"] == "pending_triage"
 
 
-def test_background_triage_missing_module_or_model_is_harmless(client, monkeypatch):
+def test_background_triage_missing_module_is_harmless(client, monkeypatch):
     monkeypatch.setitem(sys.modules, "tn.triage", None)  # import ล้มเหลว
-    client.app_.state.model = "M"
-    assert client.post("/api/incidents", json={"lonlat": IN_AREA, "text": "x"}).status_code == 200
+    r = client.post("/api/incidents", json={"lonlat": IN_AREA, "text": "x"})
+    assert r.status_code == 200 and r.json()["incident"]["status"] == "pending_triage"
+
+
+def test_post_without_model_is_ai_unavailable_and_stores_nothing(client):
+    client.app_.state.model = None
+    r = client.post("/api/incidents", json={"lonlat": IN_AREA, "text": "x"})
+    assert r.status_code == 503 and r.json()["error"]["code"] == "AI_UNAVAILABLE"
+    assert [i for i in client.get("/api/incidents").json()["incidents"] if i["source"] == "user"] == []
 
 
 def test_error_response_shape_and_status_table():

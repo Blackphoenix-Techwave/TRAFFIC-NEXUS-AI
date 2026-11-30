@@ -2,7 +2,7 @@
 
 Incident = {id, source: itic|user, status, kind, lonlat, textTh, observedAt, ageS,
             roadName, unconfirmed, labels, triage|null}
-ชิ้น C (จับเหตุเข้าถนน) ยังไม่ทำ: roadName = None เสมอ และ routing() โยน NotImplementedError
+ชิ้น C (จับเหตุเข้าถนน) ยังไม่ทำ: roadName = None เสมอ และ routing() คืน [] ชั่วคราว
 """
 from __future__ import annotations
 
@@ -170,4 +170,5 @@ class IncidentStore:
             return self._user_view(rec, now)
 
     def routing(self) -> list:
-        raise NotImplementedError("ชิ้น C: จับเหตุเข้าถนน ยังไม่ทำ")
+        """ชั่วคราวจนกว่าชิ้น C เสร็จ: คืน [] เสมอ = "ยังไม่ได้ตรวจ" ไม่ได้แปลว่าไม่มีถนนปิด (ตกลงกับ Head ข้อ 3 ก)"""
+        return []
