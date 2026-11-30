@@ -1,0 +1,11 @@
+/* ลำดับ import กำหนดลำดับ layer: extensions ประกาศ layer ก่อน แล้วจึงตามด้วย tailwindcss */
+@import "./ui/tokens/extensions.css";
+@import "tailwindcss";
+@import "./ui/tokens/globals.css";
+@import "./ui/tokens/fonts.css";
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
