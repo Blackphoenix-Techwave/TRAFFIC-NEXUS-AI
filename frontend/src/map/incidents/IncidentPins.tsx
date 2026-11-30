@@ -24,7 +24,8 @@ function useNow(fixed?: number): number {
 export function pinLabel(i: MapIncident, now: number): string {
   const S = INCIDENT_TEXT;
   const status = i.confirmed ? S.confirmed : S.pending;
-  return [i.kindTh, i.title, `${S.source[i.source]} ${status}`, ageLong(ageMinutes(i.observedAt, now))]
+  const near = i.roadName ? `${S.nearPrefix} ${i.roadName}` : "";
+  return [i.kindTh, i.title, near, `${S.source[i.source]} ${status}`, ageLong(ageMinutes(i.observedAt, now))]
     .filter(Boolean)
     .join(" · ");
 }

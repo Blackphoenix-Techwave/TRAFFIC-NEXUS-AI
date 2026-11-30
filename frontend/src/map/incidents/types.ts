@@ -15,6 +15,8 @@ export interface MapIncident {
   observedAt: string;
   /** ผู้ใช้รายงานที่ยังไม่ยืนยัน = หมุดขอบประ */
   confirmed: boolean;
+  /** ถนนใกล้สุดภายใน 60 ม. จาก BE5 อาจผิดฝั่งหรือเป็นซอยข้าง จึงแสดงว่า "ใกล้" เสมอ null = ไม่ทราบ */
+  roadName: string | null;
 }
 /**
  * เหตุหนึ่งรายการจาก `GET /api/incidents` (backend/tn/city/incidents.py) รับเป็น unknown แล้วตรวจเอง
@@ -52,7 +54,7 @@ const finite = (n: unknown): n is number => typeof n === "number" && Number.isFi
  */
 export function fromApiIncident(raw: unknown): MapIncident | null {
   if (!isObject(raw)) return null;
-  const { id, source, status, kind, lonlat, textTh, observedAt, unconfirmed } = raw;
+  const { id, source, status, kind, lonlat, textTh, observedAt, unconfirmed, roadName } = raw;
   if (typeof id !== "string" || id === "") return null;
   if (source !== "itic" && source !== "user") return null;
   if (status === "dismissed") return null;
@@ -70,6 +72,7 @@ export function fromApiIncident(raw: unknown): MapIncident | null {
     at: [lon, lat],
     observedAt: typeof observedAt === "string" ? observedAt : "",
     confirmed: unconfirmed === false,
+    roadName: typeof roadName === "string" && roadName.trim() !== "" ? roadName.trim() : null,
   };
 }
 export function fromApiIncidents(raw: unknown): MapIncident[] {
