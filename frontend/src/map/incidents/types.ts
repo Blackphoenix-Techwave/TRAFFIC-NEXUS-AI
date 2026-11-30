@@ -16,58 +16,62 @@ export interface MapIncident {
   /** ผู้ใช้รายงานที่ยังไม่ยืนยัน = หมุดขอบประ */
   confirmed: boolean;
 }
-/** เหตุจาก iTIC ตาม `itic.events()` ใน backend/tn/modules/itic.py */
-export interface IticEvent {
-  id: string;
-  icon: string;
-  kind_th: string;
-  title: string;
-  lat: number;
-  lon: number;
-  startsAt: string;
-}
-/** การแจ้งของผู้ใช้ ตามสัญญา `POST /incidents {lonlat, text}` ฟิลด์ id/createdAt/confirmed เป็นสมมติฐาน รอ BE5 */
-export interface UserReport {
-  id: string;
-  lonlat: LonLat;
-  text: string;
-  createdAt: string;
-  confirmed?: boolean;
-}
-const ITIC_KIND: Record<string, PinKind> = {
+/**
+ * เหตุหนึ่งรายการจาก `GET /api/incidents` (backend/tn/city/incidents.py) รับเป็น unknown แล้วตรวจเอง
+ * Incident = {id, source: itic|user, status, kind, lonlat, textTh, observedAt, ageS, roadName, unconfirmed, labels, triage}
+ */
+const KIND_TH: Record<string, string> = {
+  accident: "อุบัติเหตุ",
+  roadclosed: "ปิดถนน",
+  diversion: "เบี่ยงจราจร",
+  flood: "น้ำท่วม",
+  construction: "ก่อสร้าง",
+  brokendown: "รถเสีย",
+  checkpoint: "ด่านตรวจ",
+  jam: "รถติด",
+  event: "จัดงาน/กิจกรรม",
+  warning: "ระวัง",
+  information: "ข่าวสารจราจร",
+  other: "เหตุอื่น ๆ",
+};
+/** ชนิดที่ `IncidentPin` ของคลังมี 4 แบบ ชนิดอื่นใช้ jam ตามที่คลังทำกับ other */
+const PIN_KIND: Record<string, PinKind> = {
   accident: "accident",
   flood: "flood",
   construction: "construction",
   roadclosed: "construction",
   diversion: "construction",
-  jam: "jam",
 };
-const finite = (n: number) => Number.isFinite(n);
-export function fromIticEvent(e: IticEvent): MapIncident | null {
-  if (!finite(e.lat) || !finite(e.lon)) return null;
+/** ข้อความเมื่อยังไม่รู้ชนิด (รายงานผู้ใช้ที่ AI ยังไม่คัดกรอง) */
+export const UNKNOWN_KIND_TH = "รายงานจากผู้ใช้";
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+/**
+ * แปลงเหตุจาก API เป็นหมุด คืน null เมื่อข้อมูลผิดรูปหรือผู้ใช้ถูกคัดกรองทิ้ง (status = dismissed)
+ * BE5 ส่ง dismissed มาด้วยและให้ฝั่งแสดงผลกรองเอง
+ */
+export function fromApiIncident(raw: unknown): MapIncident | null {
+  if (!isObject(raw)) return null;
+  const { id, source, status, kind, lonlat, textTh, observedAt, unconfirmed } = raw;
+  if (typeof id !== "string" || id === "") return null;
+  if (source !== "itic" && source !== "user") return null;
+  if (status === "dismissed") return null;
+  if (!Array.isArray(lonlat) || lonlat.length !== 2) return null;
+  const [lon, lat] = lonlat;
+  if (!finite(lon) || !finite(lat)) return null;
+  const code = typeof kind === "string" ? kind : "";
   return {
-    id: `itic-${e.id}`,
-    source: "itic",
-    kind: ITIC_KIND[e.icon] ?? "jam",
-    kindTh: e.kind_th,
-    title: e.title,
-    at: [e.lon, e.lat],
-    observedAt: e.startsAt,
-    // iTIC เป็นข้อมูลจากหน่วยงาน ไม่ใช่รายงานที่รอยืนยัน
-    confirmed: true,
+    id,
+    source,
+    kind: PIN_KIND[code] ?? "jam",
+    // iTIC ส่งชนิดนอกตารางมาได้ (เช่น fire) ไม่แต่งชื่อชนิดให้ แสดงเป็นเหตุอื่น ๆ
+    kindTh: KIND_TH[code] ?? (source === "itic" ? KIND_TH.other : UNKNOWN_KIND_TH),
+    title: typeof textTh === "string" ? textTh : "",
+    at: [lon, lat],
+    observedAt: typeof observedAt === "string" ? observedAt : "",
+    confirmed: unconfirmed === false,
   };
 }
-export function fromUserReport(r: UserReport, kindTh: string): MapIncident | null {
-  const [lon, lat] = r.lonlat;
-  if (!finite(lon) || !finite(lat)) return null;
-  return {
-    id: `user-${r.id}`,
-    source: "user",
-    kind: "jam",
-    kindTh,
-    title: r.text,
-    at: [lon, lat],
-    observedAt: r.createdAt,
-    confirmed: r.confirmed === true,
-  };
+export function fromApiIncidents(raw: unknown): MapIncident[] {
+  return (Array.isArray(raw) ? raw : []).map(fromApiIncident).filter((i): i is MapIncident => i !== null);
 }
