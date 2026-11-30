@@ -5,7 +5,7 @@ import { DesktopLayout, MapLayout } from "@/ui/layout/layouts";
 import { SidePanel } from "@/ui/layout/side-panel";
 import { TabBar } from "@/ui/layout/tab-bar";
 import { TopBar } from "@/ui/layout/top-bar";
-import { NoNavLink } from "./no-nav-link";
+import { NavLink } from "./nav-link";
 import { SCREEN_STRINGS } from "./strings";
 import { ViewSwitch, type View } from "./view-switch";
 const S = SCREEN_STRINGS.user;
@@ -19,7 +19,7 @@ export function UserScreen({ desktop, view, onViewChange }: Props) {
   if (desktop) {
     return (
       <DesktopLayout
-        topBar={<TopBar pathname="/" linkComponent={NoNavLink} />}
+        topBar={<TopBar pathname="/" linkComponent={NavLink} />}
         sidePanel={
           <SidePanel>
             {switcher}
@@ -33,9 +33,9 @@ export function UserScreen({ desktop, view, onViewChange }: Props) {
   }
   return (
     <MapLayout
-      header={<Header pathname="/" linkComponent={NoNavLink} />}
+      header={<Header pathname="/" linkComponent={NavLink} />}
       search={switcher}
-      tabBar={<TabBar pathname="/" linkComponent={NoNavLink} />}
+      tabBar={<TabBar pathname="/" linkComponent={NavLink} />}
     >
       <MapPanel className="h-full" />
       <MapBottomSheet title={S.sheetTitle}>
