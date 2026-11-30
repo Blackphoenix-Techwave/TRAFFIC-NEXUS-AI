@@ -354,6 +354,19 @@ def test_background_triage_missing_module_is_harmless(client, monkeypatch):
     assert r.status_code == 200 and r.json()["incident"]["status"] == "pending_triage"
 
 
+@pytest.mark.parametrize("body,code", [({"lonlat": [0, 0], "text": "x"}, "OUT_OF_AREA"), ({"lonlat": "x", "text": "x"}, "BAD_REQUEST"),
+                                       ({"lonlat": IN_AREA, "text": "  "}, "BAD_REQUEST")])
+def test_post_bad_request_checked_before_model(client, body, code):
+    client.app_.state.model = None
+    r = client.post("/api/incidents", json=body)
+    assert r.status_code == 400 and r.json()["error"]["code"] == code
+
+
+def test_itic_carbreakdown_maps_to_brokendown():
+    out = IncidentStore(clock=Clock()).merged({"events": [ev("1", icon="carbreakdown")]})[0]
+    assert out["kind"] == "brokendown" and out["labels"] == ["iTIC"]
+
+
 def test_post_without_model_is_ai_unavailable_and_stores_nothing(client):
     client.app_.state.model = None
     r = client.post("/api/incidents", json={"lonlat": IN_AREA, "text": "x"})

@@ -22,7 +22,7 @@ MAX_USER = 1000
 STATUSES = ("pending_triage", "triaged", "dismissed")
 TYPES = ("accident", "roadclosed", "diversion", "flood", "construction", "brokendown",
          "checkpoint", "jam", "event", "warning", "information", "other")
-_KNOWN_ICONS = set(TYPES) | {"carbreakdown"}
+_ICON_ALIAS = {"carbreakdown": "brokendown"}  # iTIC ใช้ทั้งสองคำ ให้ kind อยู่ในชุดเดียวกับ A10
 
 
 def _iso(epoch: float) -> str:
@@ -111,24 +111,31 @@ class IncidentStore:
         start_s = (start if start.tzinfo else start.replace(tzinfo=TH)).timestamp()
         age = max(0, int(now - start_s))
         icon = str(e.get("icon") or "")
+        icon = _ICON_ALIAS.get(icon, icon)
         title = " ".join(str(e.get("title") or "").split())
         desc = " ".join(str(e.get("description") or "").split())
         text = _clean_text(" ".join(x for x in (title, desc) if x) or str(e.get("kind_th") or "")) 
         labels = ["iTIC"]
         if age > ITIC_OLD_S:
             labels.append(f"เริ่มเมื่อ {age // 86400} วันก่อน")
-        if icon not in _KNOWN_ICONS:
+        if icon not in TYPES:
             labels.append("ชนิดเหตุนอกตาราง")
         return {"id": f"itic-{eid}", "source": "itic", "status": "pending_triage",
                 "kind": icon or None, "lonlat": [lon, lat], "textTh": text,
                 "observedAt": _iso(start_s), "ageS": age, "roadName": None,
                 "unconfirmed": False, "labels": labels, "triage": None}
 
-    def add(self, lonlat, text) -> dict:
+    @staticmethod
+    def validate(lonlat, text):
+        """ตรวจรายงานโดยไม่เก็บ คืน (lonlat, ข้อความที่ทำความสะอาดแล้ว) หรือโยน BAD_REQUEST / OUT_OF_AREA"""
         ll = _lonlat(lonlat)
         clean = _clean_text(text)
         if not clean:
             raise ModelError("BAD_REQUEST", "ต้องระบุข้อความรายงาน")
+        return ll, clean
+
+    def add(self, lonlat, text) -> dict:
+        ll, clean = self.validate(lonlat, text)
         now = self._clock()
         with self._lock:
             self._purge(now)

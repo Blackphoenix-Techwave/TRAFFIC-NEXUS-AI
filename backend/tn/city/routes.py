@@ -82,10 +82,14 @@ async def post_incident(request: Request, background: BackgroundTasks):
     text = body.get("text")
     if not isinstance(text, str):
         return error_response("BAD_REQUEST", "ต้องระบุข้อความรายงาน")
+    store = store_of(request)
+    try:
+        store.validate(body.get("lonlat"), text)  # ตรวจคำขอก่อน เพื่อให้ได้ BAD_REQUEST / OUT_OF_AREA แม้ AI ล่ม
+    except ModelError as ex:
+        return error_response(ex.code, ex.message)
     model = getattr(request.app.state, "model", None)
     if model is None:  # ตกลงกับ Head ข้อ 4 ข: ไม่มีโมเดล = ไม่รับรายงาน (ไม่เก็บค้าง pending)
         return error_response("AI_UNAVAILABLE", "ระบบ AI ยังไม่พร้อม ขณะนี้รับรายงานไม่ได้")
-    store = store_of(request)
     try:
         incident = store.add(body.get("lonlat"), text)
     except ModelError as ex:
