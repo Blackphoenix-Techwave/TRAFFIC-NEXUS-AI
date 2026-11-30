@@ -1,0 +1,538 @@
+{
+ "note": "Landmarks drawn by a hand-built model (web/landmarks.js LM[type]) instead of the OSM box. lon/lat = where the model stands; hide_ids / hide_r (metres around the spot, optionally only buildings called hide_name) remove the OSM buildings it replaces; align_id = rotate the model to the long edge of that OSM building. Positions of items marked approx come from public coordinates and have NOT been checked against imagery.",
+ "items": [
+  {
+   "type": "baiyoke",
+   "name": "ใบหยก 2",
+   "lon": 100.5404,
+   "lat": 13.75455,
+   "hide_r": 30,
+   "hide_name": "Baiyoke",
+   "hide_ids": [
+    443491489,
+    443491490,
+    443491491,
+    443491492,
+    443491493,
+    443491494,
+    443491495
+   ]
+  },
+  {
+   "type": "wat_arun",
+   "name": "พระปรางค์วัดอรุณ",
+   "lon": 100.48891,
+   "lat": 13.7437,
+   "hide_r": 25,
+   "hide_name": "พระปรางค์วัดอรุณ",
+   "hide_ids": [
+    1020893594
+   ]
+  },
+  {
+   "type": "golden_mount",
+   "name": "ภูเขาทอง (วัดสระเกศ)",
+   "lon": 100.50668,
+   "lat": 13.75385,
+   "approx": false,
+   "hide_r": 30,
+   "source": "OSM way 243936903 (building=temple, 55x49 m)"
+  },
+  {
+   "type": "democracy",
+   "name": "อนุสาวรีย์ประชาธิปไตย",
+   "lon": 100.50185,
+   "lat": 13.75669,
+   "approx": false,
+   "hide_r": 36,
+   "source": "OSM way 178329973 (historic=monument) island r~29 m"
+  },
+  {
+   "type": "giant_swing",
+   "name": "เสาชิงช้า",
+   "lon": 100.50128,
+   "lat": 13.75181,
+   "approx": false,
+   "hide_r": 14,
+   "rot_deg": 90,
+   "source": "OSM way 178353988 (ceremonial_gate); pillars set north-south, swing plane east-west (faces Wat Suthat)"
+  },
+  {
+   "type": "cable_bridge",
+   "name": "สะพานพระราม 8",
+   "lon": 100.488606,
+   "lat": 13.771499,
+   "path_ll": [
+    [
+     100.486563,
+     13.769479
+    ],
+    [
+     100.486981,
+     13.76995
+    ],
+    [
+     100.487973,
+     13.770934
+    ],
+    [
+     100.488606,
+     13.771499
+    ],
+    [
+     100.489383,
+     13.772151
+    ],
+    [
+     100.489839,
+     13.772649
+    ],
+    [
+     100.489936,
+     13.772754
+    ],
+    [
+     100.490037,
+     13.772847
+    ],
+    [
+     100.49015,
+     13.772924
+    ],
+    [
+     100.490271,
+     13.772989
+    ],
+    [
+     100.490375,
+     13.773032
+    ],
+    [
+     100.490484,
+     13.773065
+    ],
+    [
+     100.49062,
+     13.77309
+    ],
+    [
+     100.490759,
+     13.773105
+    ],
+    [
+     100.490887,
+     13.773099
+    ],
+    [
+     100.491008,
+     13.773084
+    ],
+    [
+     100.491083,
+     13.773066
+    ],
+    [
+     100.491156,
+     13.773045
+    ],
+    [
+     100.49123,
+     13.773019
+    ],
+    [
+     100.491302,
+     13.77299
+    ],
+    [
+     100.491432,
+     13.772923
+    ],
+    [
+     100.491552,
+     13.772838
+    ],
+    [
+     100.49165,
+     13.772753
+    ],
+    [
+     100.491739,
+     13.77266
+    ],
+    [
+     100.49181,
+     13.772569
+    ],
+    [
+     100.491879,
+     13.772462
+    ],
+    [
+     100.492177,
+     13.772031
+    ],
+    [
+     100.492559,
+     13.77168
+    ],
+    [
+     100.493193,
+     13.771174
+    ],
+    [
+     100.493641,
+     13.770857
+    ],
+    [
+     100.494186,
+     13.770576
+    ],
+    [
+     100.494424,
+     13.77048
+    ]
+   ],
+   "o": {
+    "at": 315,
+    "h": 160,
+    "w": 33
+   },
+   "approx": true,
+   "note": "pylon on the west bank: the 300 m building-free gap along this route (s=325..625 m) is the river; position inferred from building gaps, not from imagery"
+  },
+  {
+   "type": "stadium",
+   "name": "ราชมังคลากีฬาสถาน",
+   "lon": 100.62235,
+   "lat": 13.75526,
+   "approx": true,
+   "hide_r": 10,
+   "hide_ids": [
+    620983929
+   ],
+   "o": {
+    "rx": 115,
+    "ry": 100,
+    "h": 24
+   },
+   "source": "Google Maps pin 13.75526,100.62235; outline judged from satellite view, oval ~230x200 m (not surveyed)"
+  },
+  {
+   "type": "truss_bridge",
+   "name": "สะพานพระพุทธยอดฟ้า",
+   "lon": 100.4975,
+   "lat": 13.739,
+   "path_ll": [
+    [
+     100.49694,
+     13.73749
+    ],
+    [
+     100.49703,
+     13.73771
+    ],
+    [
+     100.49792,
+     13.74028
+    ]
+   ],
+   "o": {
+    "w": 18,
+    "n": 5,
+    "rise": 7,
+    "th": 26,
+    "e": 14
+   },
+   "approx": true,
+   "note": "Memorial Bridge: 5 steel truss spans, middle one a lift/bascule span between two towers; path from OSM way 25706395"
+  },
+  {
+   "type": "cable_bridge",
+   "name": "สะพานพระราม 7",
+   "lon": 100.514,
+   "lat": 13.814,
+   "path_ll": [
+    [
+     100.512625,
+     13.812356
+    ],
+    [
+     100.514093,
+     13.814297
+    ],
+    [
+     100.515547,
+     13.816219
+    ]
+   ],
+   "o": {
+    "at": 135,
+    "h": 95,
+    "w": 22,
+    "nodeck": true
+   },
+   "approx": true,
+   "note": "Rama VII Bridge: single pylon cable-stayed; path = Wong Sawang Rd deck (OSM 852446176); pylon side inferred from the building-free river gap (s=130..350), not imagery",
+   "z": 7.5
+  },
+  {
+   "type": "truss_bridge",
+   "name": "สะพานกรุงธน",
+   "lon": 100.50237,
+   "lat": 13.7811,
+   "path_ll": [
+    [
+     100.504055,
+     13.780345
+    ],
+    [
+     100.503887,
+     13.78042
+    ],
+    [
+     100.503718,
+     13.780496
+    ],
+    [
+     100.50355,
+     13.780571
+    ],
+    [
+     100.503382,
+     13.780646
+    ],
+    [
+     100.503213,
+     13.780722
+    ],
+    [
+     100.503045,
+     13.780797
+    ],
+    [
+     100.502877,
+     13.780872
+    ],
+    [
+     100.502708,
+     13.780948
+    ],
+    [
+     100.50254,
+     13.781023
+    ],
+    [
+     100.502371,
+     13.781099
+    ],
+    [
+     100.502203,
+     13.781174
+    ],
+    [
+     100.502035,
+     13.781249
+    ],
+    [
+     100.501866,
+     13.781325
+    ],
+    [
+     100.501698,
+     13.7814
+    ],
+    [
+     100.50153,
+     13.781476
+    ],
+    [
+     100.501361,
+     13.781551
+    ],
+    [
+     100.501193,
+     13.781626
+    ],
+    [
+     100.501025,
+     13.781702
+    ],
+    [
+     100.500856,
+     13.781777
+    ],
+    [
+     100.500688,
+     13.781852
+    ]
+   ],
+   "o": {
+    "w": 18,
+    "n": 5,
+    "rise": 6,
+    "th": 22,
+    "e": 14,
+    "nodeck": true,
+    "zp": [
+     [
+      0,
+      7.5
+     ],
+     [
+      270,
+      7.5
+     ],
+     [
+      288,
+      6.9
+     ],
+     [
+      307,
+      5.8
+     ],
+     [
+      327,
+      4.6
+     ],
+     [
+      346,
+      3.5
+     ],
+     [
+      365,
+      2.3
+     ],
+     [
+      384,
+      1.2
+     ],
+     [
+      400,
+      0.0
+     ]
+    ]
+   },
+   "approx": true,
+   "note": "Krung Thon Bridge: steel truss (Wikipedia); path = OSM way 28510028; span layout and lift towers are generic"
+  },
+  {
+   "type": "cable_bridge",
+   "name": "สะพานภูมิพล",
+   "lon": 100.53946,
+   "lat": 13.66066,
+   "path_ll": [
+    [
+     100.538899,
+     13.662479
+    ],
+    [
+     100.538946,
+     13.662303
+    ],
+    [
+     100.538994,
+     13.662129
+    ],
+    [
+     100.539041,
+     13.661954
+    ],
+    [
+     100.539089,
+     13.661779
+    ],
+    [
+     100.539137,
+     13.661604
+    ],
+    [
+     100.539184,
+     13.66143
+    ],
+    [
+     100.539232,
+     13.661255
+    ],
+    [
+     100.53928,
+     13.66108
+    ],
+    [
+     100.539327,
+     13.660905
+    ],
+    [
+     100.539375,
+     13.660731
+    ],
+    [
+     100.539423,
+     13.660555
+    ],
+    [
+     100.539471,
+     13.660381
+    ],
+    [
+     100.539518,
+     13.660205
+    ],
+    [
+     100.539567,
+     13.660031
+    ],
+    [
+     100.539614,
+     13.659857
+    ],
+    [
+     100.539662,
+     13.659681
+    ],
+    [
+     100.539709,
+     13.659506
+    ],
+    [
+     100.539757,
+     13.659332
+    ],
+    [
+     100.539804,
+     13.659157
+    ],
+    [
+     100.539852,
+     13.658982
+    ],
+    [
+     100.5399,
+     13.658807
+    ]
+   ],
+   "o": {
+    "at": 40,
+    "h": 160,
+    "w": 24,
+    "dia": true,
+    "nodeck": true
+   },
+   "approx": true,
+   "note": "Bhumibol Bridge: cable-stayed, diamond pylon (height varies by source, 164-173 m); pylon placed at one bank, not checked against imagery; path = Industrial Ring Rd OSM ways 224699907/906",
+   "z": 7.5
+  },
+  {
+   "type": "erawan",
+   "name": "พิพิธภัณฑ์ช้างเอราวัณ",
+   "lon": 100.58911,
+   "lat": 13.62847,
+   "rot_deg": 168,
+   "o": {},
+   "hide_ids": [
+    303953587
+   ],
+   "approx": true,
+   "note": "Erawan Museum: pedestal ~36 m round (OSM footprint 303953587), elephant 29 m, 43.6 m overall (Wikipedia). Faces Sukhumvit Rd. Heads/crown/ears generic."
+  }
+ ]
+}

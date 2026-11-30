@@ -1,0 +1,29 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# built or machine-local data
+data/city/
+# 3D city tiles for the whole of Bangkok (about 300 MB, copy by hand)
+data/landmarks3d/landmarks/g-*.json
+frontend/public/landmarks/g-*.json
+data/ai-log/
+data/crowd/
+data/trips/
+_local/
+
+# dependencies and build output
+node_modules/
+.venv/
+dist/
+__pycache__/
+.pytest_cache/
+*.tsbuildinfo
+
+# which tasks this clone has claimed
+.task-me.json
+
+# personal tool settings and editor files
+.claude/
+.DS_Store

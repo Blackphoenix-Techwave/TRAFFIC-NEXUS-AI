@@ -1,0 +1,694 @@
+[
+ {
+  "id": "HD1",
+  "role": "HD",
+  "title": "ตั้ง repo และล็อกสัญญา",
+  "minutes": 20,
+  "prebuild": false,
+  "hard": [],
+  "soft": [],
+  "files": [
+   "README.md",
+   ".gitignore",
+   "AGENTS.md",
+   "scripts/**",
+   "docs/contract/**",
+   "docs/plan/**",
+   "docs/tasks/**",
+   "docs/H1-checklist.md"
+  ],
+  "steps": [
+   "ทำตาม docs/H1-checklist.md",
+   "ไล่สัญญา API กับทีม แก้ตรงไหนแจ้งทุกคน",
+   "บันทึกงาน 'ก่อน' ที่มีอยู่จริงว่าเสร็จด้วย task.py done"
+  ],
+  "done": "ทุกคน clone ได้ และรัน task.py status เห็นรายการงาน",
+  "gives": "สัญญาที่ล็อกแล้ว"
+ },
+ {
+  "id": "HD2",
+  "role": "HD",
+  "title": "โครง API: trips และ jobs",
+  "minutes": 25,
+  "prebuild": true,
+  "hard": [
+   "BE1"
+  ],
+  "soft": [],
+  "files": [
+   "backend/tn/__init__.py",
+   "backend/tn/api.py",
+   "backend/tn/jobs.py",
+   "backend/tn/trips.py",
+   "backend/run.sh",
+   "backend/.env.example",
+   "backend/tests/test_api*.py",
+   "frontend/src/api/app.ts"
+  ],
+  "steps": [
+   "สร้าง FastAPI app ตาม docs/contract/API.md",
+   "include router ของ tn.city.routes และ tn.triage ถ้ามีไฟล์",
+   "เขียน type และ client ฝั่งเว็บใน frontend/src/api/app.ts ให้ตรงสัญญา",
+   "จัดการ POST /trips: ไม่มีนโยบายคืน jobId"
+  ],
+  "done": "pytest ของ API ผ่าน และ ./run.sh เปิดได้",
+  "gives": "endpoint ให้หน้าเว็บเรียก และ type กลาง"
+ },
+ {
+  "id": "HD3",
+  "role": "HD",
+  "title": "ตัวเรียก LLM",
+  "minutes": 20,
+  "prebuild": true,
+  "hard": [
+   "BE1"
+  ],
+  "soft": [],
+  "files": [
+   "backend/tn/llm.py",
+   "backend/tn/config.py",
+   "backend/check_llm.py",
+   "backend/tests/test_llm*.py"
+  ],
+  "steps": [
+   "อ่านค่าจาก env และ .env โดยโค้ด ไม่พิมพ์ค่า",
+   "OpenAI-compatible, timeout, ข้อความ error ภาษาไทย",
+   "ส่ง header Cloudflare Access เมื่อมีค่าครบ ไม่ตาม redirect"
+  ],
+  "done": "check_llm.py ขึ้น ok กับปลายทางจริง (คนรันเอง)",
+  "gives": "ฟังก์ชันเรียกโมเดลให้ HD4 และ BE8"
+ },
+ {
+  "id": "HD4",
+  "role": "HD",
+  "title": "AI กำหนดสัดส่วนการกระจาย",
+  "minutes": 40,
+  "prebuild": false,
+  "hard": [
+   "HD3"
+  ],
+  "soft": [
+   "BE6"
+  ],
+  "files": [
+   "backend/tn/distribution.py",
+   "backend/tests/test_distribution*.py"
+  ],
+  "steps": [
+   "รับหลักฐานจาก ContextService.collect",
+   "ให้โมเดลตอบ delayFactor, share, reasonTh, evidenceIds",
+   "ตรวจรูปแบบ ผลรวม 100 และ evidence id ลองซ้ำ 1 ครั้ง",
+   "ตรวจตัวเลขในข้อความ AI ล่มคืน distributed:false"
+  ],
+  "done": "ได้นโยบายจากข้อมูลจริง และเทสต์กรณีผลผิดรูปผ่าน",
+  "gives": "Policy ให้ HD5, UX3"
+ },
+ {
+  "id": "HD5",
+  "role": "HD",
+  "title": "กรอบ จัดเส้น ภาระ และคำขอทดสอบ",
+  "minutes": 35,
+  "prebuild": false,
+  "hard": [
+   "HD2",
+   "HD4"
+  ],
+  "soft": [],
+  "files": [
+   "backend/tn/allocator.py",
+   "backend/tn/testload.py",
+   "backend/tests/test_allocator*.py"
+  ],
+  "steps": [
+   "บังคับกรอบ 25%, ถนนปิด, รายงานไม่ยืนยัน แล้วปรับให้รวม 100",
+   "จัดเส้นแบบ deficit round-robin และบัญชีภาระ",
+   "POST/DELETE /testload ติดป้าย simulated ผ่านเส้นทางจริง",
+   "GET /distribution และปุ่มหยุด"
+  ],
+  "done": "100 คำขอกระจายตรงสัดส่วน โดยเรียกโมเดลครั้งเดียว",
+  "gives": "load_fn ให้ BE6 และข้อมูลหน้าเจ้าหน้าที่"
+ },
+ {
+  "id": "HD6",
+  "role": "HD",
+  "title": "ตัดสินใหม่และข้อเสนอเปลี่ยนเส้น",
+  "minutes": 30,
+  "prebuild": false,
+  "hard": [
+   "HD5"
+  ],
+  "soft": [
+   "BE5"
+  ],
+  "files": [
+   "backend/tn/monitor.py",
+   "backend/tests/test_monitor*.py"
+  ],
+  "steps": [
+   "เฝ้า fingerprint ของหลักฐาน ภาระ และวันหมดอายุ",
+   "เว้นอย่างน้อย 30 วินาทีต่อช่วงเส้นทาง",
+   "สร้าง suggestion ให้การเดินทางที่ได้รับผล"
+  ],
+  "done": "เพิ่มเหตุแล้วสัดส่วนเปลี่ยน และ trip ได้ข้อเสนอ",
+  "gives": "suggestion ให้ FE7"
+ },
+ {
+  "id": "HD7",
+  "role": "HD",
+  "title": "eval และรวมระบบ",
+  "minutes": 25,
+  "prebuild": false,
+  "hard": [
+   "HD6"
+  ],
+  "soft": [
+   "BE6",
+   "BE8"
+  ],
+  "files": [
+   "backend/eval.py",
+   "backend/tests/test_flow*.py"
+  ],
+  "steps": [
+   "eval การกระจายกับโมเดลจริง (คนรันเอง)",
+   "ไล่ flow ครบกับทีม จดสิ่งที่พัง"
+  ],
+  "done": "ตารางผลจากการรันจริง และ flow ครบวง",
+  "gives": "ผลให้ UX6 ใส่สไลด์"
+ },
+ {
+  "id": "BE1",
+  "role": "BE",
+  "title": "ตัวเชื่อมโมดูลเดิม",
+  "minutes": 10,
+  "prebuild": true,
+  "hard": [],
+  "soft": [],
+  "files": [
+   "backend/pyproject.toml",
+   "backend/uv.lock",
+   "backend/tn/schema.py",
+   "backend/tn/sim.py",
+   "backend/tn/modules/**"
+  ],
+  "steps": [
+   "สร้าง pyproject.toml ใส่ dependency ของ backend ทั้งหมด รวมของ Head",
+   "คัดลอก data/modules ไป backend/tn/modules",
+   "เขียน schema.py และ sim.py ตาม docs/plan/appendix-shim.md"
+  ],
+  "done": "import โมดูลผ่าน",
+  "gives": "โครง backend ให้ทุกงาน backend"
+ },
+ {
+  "id": "BE2",
+  "role": "BE",
+  "title": "กราฟถนนกรุงเทพฯ",
+  "minutes": 30,
+  "prebuild": true,
+  "hard": [
+   "BE1"
+  ],
+  "soft": [],
+  "files": [
+   "backend/tn/city/__init__.py",
+   "backend/tn/city/graph.py",
+   "backend/tn/city/geo.py",
+   "backend/tools/**",
+   "backend/tests/test_city*.py"
+  ],
+  "steps": [
+   "อ่านไฟล์ pbf ด้วย osmium ตัดเฉพาะพื้นที่บริการ",
+   "เขียนตัวสร้างกราฟเอง (maps.from_geojson ช้าเกินระดับเมือง)",
+   "บันทึกลง data/city"
+  ],
+  "done": "โหลดกราฟได้ จดจำนวนช่วงถนนและเวลา",
+  "gives": "กราฟให้ BE3-BE5"
+ },
+ {
+  "id": "BE3",
+  "role": "BE",
+  "title": "ค้นหาภาษาไทย",
+  "minutes": 20,
+  "prebuild": true,
+  "hard": [
+   "BE2"
+  ],
+  "soft": [],
+  "files": [
+   "backend/tn/city/search.py"
+  ],
+  "steps": [
+   "ดัชนีถนน สถานที่ เขต",
+   "ฟังก์ชัน City.search"
+  ],
+  "done": "ค้นชื่อดัง 5 ชื่อถูก",
+  "gives": "การค้นหาให้ UX2"
+ },
+ {
+  "id": "BE4",
+  "role": "BE",
+  "title": "หาเส้นทางและเส้นผู้สมัคร",
+  "minutes": 40,
+  "prebuild": true,
+  "hard": [
+   "BE2"
+  ],
+  "soft": [],
+  "files": [
+   "backend/tn/city/routing.py",
+   "backend/tn/city/core.py",
+   "backend/tn/city/routes.py"
+  ],
+  "steps": [
+   "A* บนกราฟ พร้อมคำสั่งเลี้ยว",
+   "City.alternatives ไม่เกิน 4 เส้นที่ต่างกันจริง",
+   "router POST /search"
+  ],
+  "done": "เส้นผู้สมัครตอบภายใน 3 วินาที",
+  "gives": "เส้นผู้สมัครให้ BE6, FE3"
+ },
+ {
+  "id": "BE5",
+  "role": "BE",
+  "title": "ที่เก็บเหตุและ iTIC สด",
+  "minutes": 20,
+  "prebuild": false,
+  "hard": [
+   "BE2"
+  ],
+  "soft": [
+   "HD2"
+  ],
+  "files": [
+   "backend/tn/city/incidents.py",
+   "backend/tn/city/live.py"
+  ],
+  "steps": [
+   "เก็บรายงานในหน่วยความจำ มีวันหมดอายุ",
+   "ดึง iTIC พร้อม cache และสถานะ unavailable",
+   "router /incidents ใน tn/city/routes.py"
+  ],
+  "done": "iTIC ล่มแล้วแอปไม่พัง",
+  "gives": "เหตุให้ BE6, BE8, FE4"
+ },
+ {
+  "id": "BE6",
+  "role": "BE",
+  "title": "รวมข้อมูลเป็นหลักฐานต่อเส้น",
+  "minutes": 45,
+  "prebuild": false,
+  "hard": [
+   "BE4",
+   "BE5"
+  ],
+  "soft": [
+   "HD5"
+  ],
+  "files": [
+   "backend/tn/context/**",
+   "backend/tests/test_context*.py"
+  ],
+  "steps": [
+   "แหล่ง: เหตุ, อากาศ (weather), ปฏิทิน (calendar_th), สถิติ OTP, ภาระ (load_fn)",
+   "ทุกหลักฐานมีที่มา อายุ สถานะ",
+   "แหล่งช้าหรือล่มต้องไม่ค้าง ไม่เติมค่าเอง ไม่ใช้ TomTom",
+   "คืน fingerprint ที่เปลี่ยนเมื่อสาระเปลี่ยน"
+  ],
+  "done": "ได้หลักฐานต่อเส้นภายใน 6 วินาที",
+  "gives": "ContextService.collect ให้ HD4"
+ },
+ {
+  "id": "BE7",
+  "role": "BE",
+  "title": "นับรถจากกล้อง",
+  "minutes": 35,
+  "prebuild": false,
+  "hard": [
+   "BE6"
+  ],
+  "soft": [],
+  "files": [
+   "backend/tn/vision/**",
+   "backend/tests/test_vision*.py"
+  ],
+  "steps": [
+   "ใช้ data/modules vision กับ data/models",
+   "เก็บเฉพาะจำนวนรถ ไม่เก็บภาพ",
+   "กล้อง iTIC ต้องมีสิทธิ์และสตรีมสด วิดีโอตัวอย่างไม่ใช่กรุงเทพฯ",
+   "ส่งผลอายุไม่เกิน 10 นาทีเข้าหลักฐาน"
+  ],
+  "done": "ผลนับจริงปรากฏในหลักฐาน",
+  "gives": "หลักฐานชนิด camera"
+ },
+ {
+  "id": "BE8",
+  "role": "BE",
+  "title": "AI คัดกรองเหตุที่แจ้ง",
+  "minutes": 25,
+  "prebuild": false,
+  "hard": [
+   "HD3",
+   "BE5"
+  ],
+  "soft": [],
+  "files": [
+   "backend/tn/triage.py",
+   "backend/tests/test_triage*.py"
+  ],
+  "steps": [
+   "ข้อความไทยเป็นชนิด เลน ระยะเวลา ความมั่นใจ",
+   "ตรวจช่วงค่า กันคำสั่งหลอกในข้อความ",
+   "AI ล่มคงสถานะรอคัดกรอง"
+  ],
+  "done": "แจ้งข้อความแล้วเหตุมีค่าครบ",
+  "gives": "เหตุที่คัดกรองแล้วเข้าหลักฐาน"
+ },
+ {
+  "id": "FE1",
+  "role": "FE",
+  "title": "โครง React และคลัง component",
+  "minutes": 20,
+  "prebuild": true,
+  "hard": [],
+  "soft": [],
+  "files": [
+   "frontend/package.json",
+   "frontend/package-lock.json",
+   "frontend/vite.config.ts",
+   "frontend/tsconfig.json",
+   "frontend/index.html",
+   "frontend/src/ui/**",
+   "frontend/src/hooks/**",
+   "frontend/src/strings.ts",
+   "frontend/src/api/types.ts",
+   "frontend/src/api/generated/**"
+  ],
+  "steps": [
+   "ตาม frontend/README.md",
+   "ใส่ dependency ของหน้าเว็บทั้งหมด รวมของ UX/UI",
+   "ตั้ง alias @ และ Tailwind 4"
+  ],
+  "done": "npx tsc --noEmit ผ่าน",
+  "gives": "โครงให้ UX1, FE2"
+ },
+ {
+  "id": "FE2",
+  "role": "FE",
+  "title": "แผนที่พื้นหลังจริง และโหมด 2D/3D",
+  "minutes": 25,
+  "prebuild": true,
+  "hard": [
+   "FE1"
+  ],
+  "soft": [],
+  "files": [
+   "frontend/src/map/**",
+   "frontend/public/landmarks/**"
+  ],
+  "steps": [
+   "MapLibre กับ OpenFreeMap ใช้ map/map และ map-controls จากคลัง",
+   "export ผ่าน src/map/index.ts",
+   "ปุ่ม 2D/3D ด้วย ModeSegment จากคลัง",
+   "โหมด 3D ใช้ layer และข้อมูลจาก data/landmarks3d (three.js) โหลดเมื่อกด 3D ครั้งแรก"
+  ],
+  "done": "แผนที่ขึ้นพร้อม attribution",
+  "gives": "แผนที่ให้ทุกหน้า"
+ },
+ {
+  "id": "FE3",
+  "role": "FE",
+  "title": "เส้นทางและเส้นผู้สมัครพร้อมสัดส่วน",
+  "minutes": 30,
+  "prebuild": false,
+  "hard": [
+   "FE2"
+  ],
+  "soft": [
+   "BE4",
+   "HD2"
+  ],
+  "files": [
+   "frontend/src/map/**"
+  ],
+  "steps": [
+   "วาดเส้นที่ได้และเส้นอื่น",
+   "การ์ดเส้นทางจากคลัง (route, eta-range) แสดงสัดส่วน"
+  ],
+  "done": "เลือกดูแต่ละเส้นได้",
+  "gives": "component ให้ UX3"
+ },
+ {
+  "id": "FE4",
+  "role": "FE",
+  "title": "หมุดเหตุและเลือกจุดแจ้ง",
+  "minutes": 20,
+  "prebuild": false,
+  "hard": [
+   "FE2"
+  ],
+  "soft": [
+   "BE5"
+  ],
+  "files": [
+   "frontend/src/map/**"
+  ],
+  "steps": [
+   "map-pins จากคลัง",
+   "กดแผนที่เลือกจุด"
+  ],
+  "done": "เห็นเหตุ iTIC และรายงาน",
+  "gives": "จุดให้ UX5"
+ },
+ {
+  "id": "FE5",
+  "role": "FE",
+  "title": "ติดตามตำแหน่งและนำทาง 2D/3D (ตัดได้)",
+  "minutes": 30,
+  "prebuild": false,
+  "hard": [
+   "FE3"
+  ],
+  "soft": [],
+  "files": [
+   "frontend/src/map/**"
+  ],
+  "steps": [
+   "ขอตำแหน่งเมื่อกดเท่านั้น ไม่บันทึก",
+   "nav-hud จากคลัง แจ้งหลุดเส้น",
+   "กล้องตามตำแหน่ง 2D: มองตรง ทิศเหนือขึ้น ซูมอย่างน้อย 16",
+   "กล้องตามตำแหน่ง 3D: เอียงราว 62 องศา หันตามทิศถนนข้างหน้า ผู้ใช้อยู่ช่วงล่างของจอ",
+   "ลูกศรบอกทิศ: บนเส้นทางใช้ทิศของถนน นอกเส้นใช้ทิศการเคลื่อนที่เมื่อขยับเกิน 5 ม.",
+   "สลับ 2D/3D ระหว่างนำทางได้ และหมุนหรือเอียงด้วยมือแล้วหยุดตามจนกดกลับ"
+  ],
+  "done": "ใช้ได้บนมือถือผ่าน HTTPS",
+  "gives": "นำทาง"
+ },
+ {
+  "id": "FE6",
+  "role": "FE",
+  "title": "แผนที่หน้าเจ้าหน้าที่",
+  "minutes": 35,
+  "prebuild": false,
+  "hard": [
+   "FE3"
+  ],
+  "soft": [
+   "HD5"
+  ],
+  "files": [
+   "frontend/src/map/**"
+  ],
+  "steps": [
+   "ระบายเส้นตามสัดส่วนและจำนวนผู้ใช้",
+   "แยกสีคำขอทดสอบ"
+  ],
+  "done": "ตรงกับ GET /distribution",
+  "gives": "แผนที่ให้ UX4"
+ },
+ {
+  "id": "FE7",
+  "role": "FE",
+  "title": "การ์ดเสนอเส้นใหม่",
+  "minutes": 20,
+  "prebuild": false,
+  "hard": [
+   "FE3"
+  ],
+  "soft": [
+   "HD6"
+  ],
+  "files": [
+   "frontend/src/map/**"
+  ],
+  "steps": [
+   "poll trip แล้วแสดงข้อเสนอ",
+   "รับหรือคงเดิม ใช้ alert-dialog"
+  ],
+  "done": "รับแล้วเส้นเปลี่ยน",
+  "gives": "component ให้ UX3"
+ },
+ {
+  "id": "FE8",
+  "role": "FE",
+  "title": "ข้อจำกัดและ attribution บนแผนที่",
+  "minutes": 15,
+  "prebuild": false,
+  "hard": [
+   "FE1"
+  ],
+  "soft": [],
+  "files": [
+   "frontend/src/map/**"
+  ],
+  "steps": [
+   "attribution-bar แสดงตลอด",
+   "บอกว่าไม่มีความเร็วจราจรสด"
+  ],
+  "done": "เห็นทุกหน้าจอ",
+  "gives": "ครบตามกติกา"
+ },
+ {
+  "id": "UX1",
+  "role": "UX",
+  "title": "ธีมและ layout",
+  "minutes": 20,
+  "prebuild": true,
+  "hard": [
+   "FE1"
+  ],
+  "soft": [],
+  "files": [
+   "frontend/src/main.tsx",
+   "frontend/src/App.tsx",
+   "frontend/src/index.css",
+   "frontend/src/screens/**",
+   "docs/components.md"
+  ],
+  "steps": [
+   "ThemeProvider, layout มือถือและ desktop, bottom sheet จากคลัง",
+   "สลับหน้าผู้ใช้และเจ้าหน้าที่"
+  ],
+  "done": "npm run build ผ่าน",
+  "gives": "โครงหน้าจอ"
+ },
+ {
+  "id": "UX2",
+  "role": "UX",
+  "title": "ค้นหาและขอเดินทาง",
+  "minutes": 25,
+  "prebuild": false,
+  "hard": [
+   "UX1"
+  ],
+  "soft": [
+   "BE3",
+   "HD2"
+  ],
+  "files": [
+   "frontend/src/screens/**",
+   "frontend/src/App.tsx"
+  ],
+  "steps": [
+   "ต้นทาง ปลายทาง ใช้ navigation-parts และ lists",
+   "เรียก POST /trips"
+  ],
+  "done": "กดแล้วได้ jobId หรือ trip",
+  "gives": "คำขอจากผู้ใช้จริง"
+ },
+ {
+  "id": "UX3",
+  "role": "UX",
+  "title": "หน้า AI จัดเส้น: เหตุผลและหลักฐาน",
+  "minutes": 40,
+  "prebuild": false,
+  "hard": [
+   "UX2"
+  ],
+  "soft": [
+   "HD4"
+  ],
+  "files": [
+   "frontend/src/screens/**",
+   "frontend/src/App.tsx"
+  ],
+  "steps": [
+   "ขั้นตอนขณะ AI ตัดสิน (ai-card)",
+   "เหตุผล หลักฐานพร้อมที่มาและอายุ (explain-panel)",
+   "สถานะ AI ล่ม ต่างจากปกติชัดเจน"
+  ],
+  "done": "ผู้ใช้รู้ว่าทำไมได้เส้นนี้",
+  "gives": "หน้าหลักของ demo"
+ },
+ {
+  "id": "UX4",
+  "role": "UX",
+  "title": "หน้าเจ้าหน้าที่",
+  "minutes": 40,
+  "prebuild": false,
+  "hard": [
+   "UX1"
+  ],
+  "soft": [
+   "HD5"
+  ],
+  "files": [
+   "frontend/src/screens/**",
+   "frontend/src/App.tsx"
+  ],
+  "steps": [
+   "สัดส่วนเทียบที่จัดจริง ผู้ใช้จริงเทียบคำขอทดสอบ",
+   "สถานะแหล่งข้อมูล การปรับตามกรอบ ปุ่มหยุด"
+  ],
+  "done": "เห็นการกระจายสด",
+  "gives": "หน้าควบคุม"
+ },
+ {
+  "id": "UX5",
+  "role": "UX",
+  "title": "คำขอทดสอบและแจ้งเหตุ",
+  "minutes": 25,
+  "prebuild": false,
+  "hard": [
+   "UX4"
+  ],
+  "soft": [
+   "HD5",
+   "BE5"
+  ],
+  "files": [
+   "frontend/src/screens/**",
+   "frontend/src/App.tsx"
+  ],
+  "steps": [
+   "ฟอร์มสร้างคำขอทดสอบ ป้าย SIMULATED ถาวร และปุ่มล้าง",
+   "ฟอร์มแจ้งเหตุด้วยข้อความ"
+  ],
+  "done": "ใช้ demo ได้",
+  "gives": "เครื่องมือ demo"
+ },
+ {
+  "id": "UX6",
+  "role": "UX",
+  "title": "สไลด์ สคริปต์ demo วิดีโอสำรอง",
+  "minutes": 40,
+  "prebuild": false,
+  "hard": [
+   "UX3"
+  ],
+  "soft": [
+   "HD6"
+  ],
+  "files": [
+   "docs/slides.md",
+   "docs/demo-script.md",
+   "docs/media/**"
+  ],
+  "steps": [
+   "บอกว่าอะไรทำมาก่อน อะไรทำวันแข่ง",
+   "ใช้ตัวเลขจากการรันจริงเท่านั้น",
+   "อัดวิดีโอจากการรันจริง (ถ้ากรรมการอนุญาต)"
+  ],
+  "done": "ซ้อมได้จบในเวลา",
+  "gives": "การนำเสนอ"
+ }
+]

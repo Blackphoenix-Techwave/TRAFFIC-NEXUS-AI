@@ -1,0 +1,171 @@
+{
+  "color": {
+    "bg": {
+      "$type": "color",
+      "$value": "#0B1526"
+    },
+    "surface": {
+      "$type": "color",
+      "$value": "#13203A"
+    },
+    "line": {
+      "$type": "color",
+      "$value": "#2A3F66"
+    },
+    "line-strong": {
+      "$type": "color",
+      "$value": "#5D79A8"
+    },
+    "text": {
+      "$type": "color",
+      "$value": "#E6EEF7"
+    },
+    "text-2": {
+      "$type": "color",
+      "$value": "#C3D0E0"
+    },
+    "muted": {
+      "$type": "color",
+      "$value": "#A3B3C9"
+    },
+    "accent": {
+      "$type": "color",
+      "$value": "#4FE3E8"
+    },
+    "accent-hover": {
+      "$type": "color",
+      "$value": "#9DF2F5"
+    },
+    "on-accent": {
+      "$type": "color",
+      "$value": "#0B1526"
+    },
+    "accent-tint": {
+      "$type": "color",
+      "$value": "#0F2A33"
+    },
+    "free": {
+      "$type": "color",
+      "$value": "#34D399"
+    },
+    "free-text": {
+      "$type": "color",
+      "$value": "#6EE7B7"
+    },
+    "free-bg": {
+      "$type": "color",
+      "$value": "#0F2E2A"
+    },
+    "heavy": {
+      "$type": "color",
+      "$value": "#FBBF24"
+    },
+    "heavy-ink": {
+      "$type": "color",
+      "$value": "#FDE7A8"
+    },
+    "heavy-bg": {
+      "$type": "color",
+      "$value": "#33290F"
+    },
+    "jam": {
+      "$type": "color",
+      "$value": "#F87171"
+    },
+    "jam-text": {
+      "$type": "color",
+      "$value": "#FCA5A5"
+    },
+    "jam-bg": {
+      "$type": "color",
+      "$value": "#3A1A1F"
+    },
+    "sim": {
+      "$type": "color",
+      "$value": "#A5B4FC"
+    },
+    "me": {
+      "$type": "color",
+      "$value": "#60A5FA"
+    },
+    "map-land": {
+      "$type": "color",
+      "$value": "#16233D"
+    },
+    "map-block": {
+      "$type": "color",
+      "$value": "#1D2D4B"
+    },
+    "map-park": {
+      "$type": "color",
+      "$value": "#173A33"
+    },
+    "map-water": {
+      "$type": "color",
+      "$value": "#163E66"
+    },
+    "map-road": {
+      "$type": "color",
+      "$value": "#33496F"
+    },
+    "map-minor": {
+      "$type": "color",
+      "$value": "#2A3D5F"
+    },
+    "map-casing": {
+      "$type": "color",
+      "$value": "#0B1526"
+    },
+    "map-label": {
+      "$type": "color",
+      "$value": "#C3D0E0"
+    },
+    "map-halo": {
+      "$type": "color",
+      "$value": "#16233D"
+    },
+    "danger-solid": {
+      "$type": "color",
+      "$value": "#B91C1C",
+      "$description": "white text 6.5:1 in both modes"
+    }
+  },
+  "shadow": {
+    "xs": {
+      "$type": "shadow",
+      "$value": "0 1px 3px rgba(0,0,0,.35)"
+    },
+    "sm": {
+      "$type": "shadow",
+      "$value": "0 1px 4px rgba(0,0,0,.4)"
+    },
+    "md": {
+      "$type": "shadow",
+      "$value": "0 2px 6px rgba(0,0,0,.5)"
+    },
+    "fab": {
+      "$type": "shadow",
+      "$value": "0 2px 8px rgba(0,0,0,.45)"
+    },
+    "sheet": {
+      "$type": "shadow",
+      "$value": "0 -4px 16px rgba(0,0,0,.4)"
+    },
+    "toast": {
+      "$type": "shadow",
+      "$value": "0 4px 16px rgba(0,0,0,.5)"
+    },
+    "dialog": {
+      "$type": "shadow",
+      "$value": "0 8px 32px rgba(0,0,0,.6)"
+    },
+    "inset-pressed": {
+      "$type": "shadow",
+      "$value": "inset 0 0 0 2px {color.accent}"
+    },
+    "halo-me": {
+      "$type": "shadow",
+      "$value": "0 0 0 8px rgba(37,99,235,.2)"
+    }
+  }
+}

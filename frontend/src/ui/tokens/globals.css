@@ -1,0 +1,260 @@
+/* Traffic Nexus — globals.css
+ * Tailwind CSS v4 + shadcn/ui theme. Generated from the Design System tokens (DS1).
+ * Light = :root (default), Dark = .dark (next-themes: attribute="class").
+ */
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.75rem; /* radius.lg 12px */
+  --background: #f3f6fa;
+  --foreground: #0f1b2d;
+  --card: #ffffff;
+  --card-foreground: #0f1b2d;
+  --popover: #ffffff;
+  --popover-foreground: #0f1b2d;
+  --primary: #0e7490;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f6fa;
+  --secondary-foreground: #0f1b2d;
+  --muted: #f3f6fa;
+  --muted-foreground: #4b5b72;
+  --accent: #e3f6f8;
+  --accent-foreground: #0f1b2d;
+  --border: #d3dbe6;
+  --input: #7a889e;
+  --ring: #0e7490;
+  --destructive: #b91c1c; /* danger.solid — white text 6.5:1 in both modes */
+  --destructive-foreground: #ffffff;
+  --tn-text-2: #334155;
+  --tn-free: #047857;
+  --tn-free-text: #047857;
+  --tn-free-bg: #ddf5ea;
+  --tn-heavy: #b45309;
+  --tn-heavy-ink: #78350f;
+  --tn-heavy-bg: #fef3c7;
+  --tn-jam: #dc2626;
+  --tn-jam-text: #b91c1c;
+  --tn-jam-bg: #fee2e2;
+  --tn-sim: #4f46e5;
+  --tn-me: #2563eb;
+  --tn-map-land: #eef1f5;
+  --tn-map-block: #e0e5ec;
+  --tn-map-park: #cfebd9;
+  --tn-map-water: #aad3ef;
+  --tn-map-road: #ffffff;
+  --tn-map-minor: #ffffff;
+  --tn-map-casing: #c2cbd7;
+  --tn-map-label: #334155;
+  --tn-map-halo: #eef1f5;
+  --chart-1: #047857;
+  --chart-2: #b45309;
+  --chart-3: #dc2626;
+  --chart-4: #0e7490;
+  --chart-5: #4f46e5;
+  --tn-shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.15);
+  --tn-shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.2);
+  --tn-shadow-md: 0 2px 6px rgba(0, 0, 0, 0.3);
+  --tn-shadow-fab: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --tn-shadow-sheet: 0 -4px 16px rgba(0, 0, 0, 0.18);
+  --tn-shadow-toast: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --tn-shadow-dialog: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --tn-shadow-inset-pressed: inset 0 0 0 2px var(--primary);
+  --tn-shadow-halo-me: 0 0 0 8px rgb(37 99 235 / 0.2);
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0b1526;
+  --foreground: #e6eef7;
+  --card: #13203a;
+  --card-foreground: #e6eef7;
+  --popover: #13203a;
+  --popover-foreground: #e6eef7;
+  --primary: #4fe3e8;
+  --primary-foreground: #0b1526;
+  --secondary: #0b1526;
+  --secondary-foreground: #e6eef7;
+  --muted: #0b1526;
+  --muted-foreground: #a3b3c9;
+  --accent: #0f2a33;
+  --accent-foreground: #e6eef7;
+  --border: #2a3f66;
+  --input: #5d79a8;
+  --ring: #4fe3e8;
+  --destructive: #b91c1c; /* danger.solid — white text 6.5:1 in both modes */
+  --destructive-foreground: #ffffff;
+  --tn-text-2: #c3d0e0;
+  --tn-free: #34d399;
+  --tn-free-text: #6ee7b7;
+  --tn-free-bg: #0f2e2a;
+  --tn-heavy: #fbbf24;
+  --tn-heavy-ink: #fde7a8;
+  --tn-heavy-bg: #33290f;
+  --tn-jam: #f87171;
+  --tn-jam-text: #fca5a5;
+  --tn-jam-bg: #3a1a1f;
+  --tn-sim: #a5b4fc;
+  --tn-me: #60a5fa;
+  --tn-map-land: #16233d;
+  --tn-map-block: #1d2d4b;
+  --tn-map-park: #173a33;
+  --tn-map-water: #163e66;
+  --tn-map-road: #33496f;
+  --tn-map-minor: #2a3d5f;
+  --tn-map-casing: #0b1526;
+  --tn-map-label: #c3d0e0;
+  --tn-map-halo: #16233d;
+  --chart-1: #34d399;
+  --chart-2: #fbbf24;
+  --chart-3: #f87171;
+  --chart-4: #4fe3e8;
+  --chart-5: #a5b4fc;
+  --tn-shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --tn-shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.4);
+  --tn-shadow-md: 0 2px 6px rgba(0, 0, 0, 0.5);
+  --tn-shadow-fab: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --tn-shadow-sheet: 0 -4px 16px rgba(0, 0, 0, 0.4);
+  --tn-shadow-toast: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --tn-shadow-dialog: 0 8px 32px rgba(0, 0, 0, 0.6);
+  --tn-shadow-inset-pressed: inset 0 0 0 2px var(--primary);
+  --tn-shadow-halo-me: 0 0 0 8px rgb(37 99 235 / 0.2);
+  color-scheme: dark;
+}
+
+@theme inline {
+  /* fonts */
+  --font-sans: "IBM Plex Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* shadcn semantic colors */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Traffic Nexus extensions → bg-free, text-jam-text, border-heavy, bg-map-land … */
+  --color-subtle-foreground: var(--tn-text-2);
+  --color-free: var(--tn-free);
+  --color-free-text: var(--tn-free-text);
+  --color-free-bg: var(--tn-free-bg);
+  --color-heavy: var(--tn-heavy);
+  --color-heavy-ink: var(--tn-heavy-ink);
+  --color-heavy-bg: var(--tn-heavy-bg);
+  --color-jam: var(--tn-jam);
+  --color-jam-text: var(--tn-jam-text);
+  --color-jam-bg: var(--tn-jam-bg);
+  --color-sim: var(--tn-sim);
+  --color-me: var(--tn-me);
+  --color-map-land: var(--tn-map-land);
+  --color-map-block: var(--tn-map-block);
+  --color-map-park: var(--tn-map-park);
+  --color-map-water: var(--tn-map-water);
+  --color-map-road: var(--tn-map-road);
+  --color-map-minor: var(--tn-map-minor);
+  --color-map-casing: var(--tn-map-casing);
+  --color-map-label: var(--tn-map-label);
+  --color-map-halo: var(--tn-map-halo);
+
+  /* state colors (DS1 · 10 State tokens) */
+  --color-primary-hover: color-mix(in srgb, var(--primary) 85%, var(--foreground));
+  --color-primary-pressed: color-mix(in srgb, var(--primary) 72%, var(--foreground));
+  --color-surface-hover: color-mix(in srgb, var(--card) 88%, var(--foreground));
+  --color-surface-pressed: color-mix(in srgb, var(--card) 78%, var(--foreground));
+
+  /* radius (DS1 · 5) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: var(--radius);
+  --radius-xl: 16px;
+  --radius-2xl: 20px; /* bottom sheet */
+
+  /* type scale (DS1 · 3) — Thai needs line-height ≥ 1.5 for body */
+  --text-micro: 12px;
+  --text-micro--line-height: 1.4;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.5;
+  --text-body-sm: 15px;
+  --text-body-sm--line-height: 1.6;
+  --text-body: 16px;
+  --text-body--line-height: 1.6;
+  --text-h3: 16px;
+  --text-h3--line-height: 1.4;
+  --text-h2: 18px;
+  --text-h2--line-height: 1.35;
+  --text-h1: 20px;
+  --text-h1--line-height: 1.35;
+  --text-display: 26px;
+  --text-display--line-height: 1.3;
+  --text-kpi: 22px;
+  --text-kpi--line-height: 1.2;
+
+  /* shadows (DS1 · 12) → shadow-xs … shadow-dialog */
+  --shadow-xs: var(--tn-shadow-xs);
+  --shadow-sm: var(--tn-shadow-sm);
+  --shadow-md: var(--tn-shadow-md);
+  --shadow-fab: var(--tn-shadow-fab);
+  --shadow-sheet: var(--tn-shadow-sheet);
+  --shadow-toast: var(--tn-shadow-toast);
+  --shadow-dialog: var(--tn-shadow-dialog);
+  --shadow-inset-pressed: var(--tn-shadow-inset-pressed);
+  --shadow-halo-me: var(--tn-shadow-halo-me);
+
+  /* z-layers (DS1 · 11) — use z-(--z-sheet) */
+  --z-pin: 1;
+  --z-control: 5;
+  --z-sheet: 10;
+  --z-nav: 20;
+  --z-toast: 30;
+  --z-dialog: 40;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-body antialiased;
+  }
+  /* DS focus ring: 3px primary, offset 2px — applies to every focusable element */
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+ "note": "Concert / exhibition halls drawn with a hand-built form (web/landmarks.js addVenue) instead of a plain extruded footprint. id = OSM way id; vt.form vault|dome, eave/crown in metres (approx, judged from public Street View, not surveyed). Applied to the tile JSON by tools/apply_venues.py.",
+ "items": [
+  {
+   "id": 151982343,
+   "name": "อิมแพ็ค อารีน่า",
+   "vt": {
+    "form": "vault",
+    "eave": 11,
+    "crown": 10,
+    "glass": 1,
+    "roof": "#c4c9cc"
+   },
+   "source": "official impact.co.th: 49.7 x 73.7 x 21 m (W x L x H), 12,000 seats"
+  },
+  {
+   "id": 156639198,
+   "name": "อิมแพ็ค ฟอรั่ม",
+   "vt": {
+    "form": "vault",
+    "eave": 10,
+    "crown": 9,
+    "glass": 1,
+    "roof": "#c4c9cc"
+   }
+  },
+  {
+   "id": 175314200,
+   "name": "ธันเดอร์โดม",
+   "vt": {
+    "form": "vault",
+    "eave": 9,
+    "crown": 8,
+    "glass": 1,
+    "roof": "#b9bec2"
+   }
+  },
+  {
+   "id": 191924853,
+   "name": "อินดอร์ สเตเดียม หัวหมาก",
+   "vt": {
+    "form": "dome",
+    "eave": 12,
+    "crown": 8,
+    "roof": "#c9cdd0"
+   }
+  },
+  {
+   "id": 25621160,
+   "name": "ไบเทค บางนา",
+   "vt": {
+    "form": "vault",
+    "eave": 9,
+    "crown": 6,
+    "glass": 1,
+    "roof": "#c4c9cc"
+   }
+  },
+  {
+   "id": 1085353819,
+   "name": "ศูนย์การประชุมแห่งชาติสิริกิติ์",
+   "vt": {
+    "form": "vault",
+    "eave": 12,
+    "crown": 7,
+    "glass": 1,
+    "roof": "#bfc5c9"
+   }
+  },
+  {
+   "id": 331281095,
+   "name": "หอประชุมใหญ่ ศูนย์วัฒนธรรมแห่งประเทศไทย",
+   "vt": {
+    "form": "hall",
+    "eave": 19,
+    "crown": 9,
+    "glass": 1,
+    "roof": "#a9adaf"
+   }
+  }
+ ]
+}

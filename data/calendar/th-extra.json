@@ -1,0 +1,14 @@
+{
+  "_note": "Thai days that cannot be computed from the date alone: lunar Buddhist holidays, Cabinet special holidays, substitute days announced for a given year, and big events that change traffic. Maintained by hand: add a year here when it is announced. status 'announced' = taken from a published announcement/news report (checked 2026-11-12, NOT yet compared with the official Royal Gazette); 'unverified' would mean not checked. Fixed-date holidays (New Year, Chakri, Songkran, birthdays, Constitution Day ...) and their weekend substitutions are computed in code (modules/calendar_th.py) and are not repeated here.",
+  "years": {
+    "2026": [
+      {"date": "2026-01-02", "kind": "holiday", "name_th": "วันหยุดราชการเพิ่มเป็นกรณีพิเศษ (ครม.)", "status": "announced", "source": "https://thestandard.co/cabinet-approves-holidays-2568-2569/"},
+      {"date": "2026-03-03", "kind": "holiday", "name_th": "วันมาฆบูชา", "status": "announced", "source": "ปฏิทินวันหยุด ธปท. 2569 ตามที่สื่อสรุป (ผลค้นเว็บ 2026-11-12)"},
+      {"date": "2026-06-01", "kind": "holiday", "name_th": "วันหยุดชดเชยวันวิสาขบูชา (31 พ.ค. ตรงวันอาทิตย์)", "status": "announced", "source": "https://www.posttoday.com/general-news/742359"},
+      {"date": "2026-07-29", "kind": "holiday", "name_th": "วันอาสาฬหบูชา", "status": "announced", "source": "ปฏิทินวันหยุด ธปท. 2569 ตามที่สื่อสรุป (ผลค้นเว็บ 2026-11-12)"},
+      {"date": "2026-12-16", "kind": "holiday", "name_th": "วันหยุดราชการกรณีพิเศษ (พระราชพิธีถวายพระเพลิงพระบรมศพ สมเด็จพระนางเจ้าสิริกิติ์ฯ)", "status": "announced", "source": "https://www.thansettakij.com/economy/673426"},
+      {"date": "2026-12-15", "kind": "event", "name_th": "พระราชพิธีถวายพระเพลิงพระบรมศพ ณ ท้องสนามหลวง (15–19 ธ.ค.)", "status": "announced", "source": "https://www.bangkokbiznews.com/news/news-update/1260132",
+       "note_th": "ช่วงพระราชพิธีควรตรวจประกาศปิด/เบี่ยงการจราจรรอบท้องสนามหลวงจากตำรวจจราจร (ระบบนี้ไม่มีข้อมูลแนวปิดถนน)", "until": "2026-12-19"}
+    ]
+  }
+}

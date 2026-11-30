@@ -1,0 +1,304 @@
+{
+  "font": {
+    "family": {
+      "sans": {
+        "$type": "fontFamily",
+        "$value": ["IBM Plex Sans Thai", "system-ui", "sans-serif"]
+      },
+      "mono": {
+        "$type": "fontFamily",
+        "$value": ["IBM Plex Mono", "monospace"]
+      }
+    }
+  },
+  "type": {
+    "display": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "26px",
+        "fontWeight": 700,
+        "lineHeight": 1.3
+      },
+      "$description": "onboarding title"
+    },
+    "h1": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "20px",
+        "fontWeight": 700,
+        "lineHeight": 1.35
+      },
+      "$description": "page / incident title"
+    },
+    "h2": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "18px",
+        "fontWeight": 600,
+        "lineHeight": 1.35
+      },
+      "$description": "page header"
+    },
+    "h3": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "16px",
+        "fontWeight": 600,
+        "lineHeight": 1.4
+      },
+      "$description": "card / section title"
+    },
+    "body": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "16px",
+        "fontWeight": 400,
+        "lineHeight": 1.6
+      },
+      "$description": "body, buttons"
+    },
+    "body-sm": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "15px",
+        "fontWeight": 400,
+        "lineHeight": 1.6
+      },
+      "$description": "list rows"
+    },
+    "caption": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "13px",
+        "fontWeight": 400,
+        "lineHeight": 1.5
+      },
+      "$description": "meta, time, source"
+    },
+    "micro": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "12px",
+        "fontWeight": 500,
+        "lineHeight": 1.4
+      },
+      "$description": "tab labels, map labels (minimum)"
+    },
+    "kpi": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.mono}",
+        "fontSize": "22px",
+        "fontWeight": 600,
+        "lineHeight": 1.2
+      },
+      "$description": "ETA, counts — tabular"
+    }
+  },
+  "space": {
+    "1": {
+      "$type": "dimension",
+      "$value": "4px"
+    },
+    "2": {
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "3": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "4": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "5": {
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "6": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "8": {
+      "$type": "dimension",
+      "$value": "32px"
+    }
+  },
+  "radius": {
+    "sm": {
+      "$type": "dimension",
+      "$value": "6px"
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": "10px"
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "xl": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "sheet": {
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "pill": {
+      "$type": "dimension",
+      "$value": "999px"
+    }
+  },
+  "border": {
+    "thin": {
+      "$type": "dimension",
+      "$value": "1px"
+    },
+    "strong": {
+      "$type": "dimension",
+      "$value": "2px"
+    },
+    "pin": {
+      "$type": "dimension",
+      "$value": "3px"
+    }
+  },
+  "size": {
+    "target-min": {
+      "$type": "dimension",
+      "$value": "44px"
+    },
+    "button-mobile": {
+      "$type": "dimension",
+      "$value": "48px"
+    },
+    "button-desktop": {
+      "$type": "dimension",
+      "$value": "44px"
+    },
+    "icon-sm": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "icon-md": {
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "icon-lg": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "frame-mobile-w": {
+      "$type": "dimension",
+      "$value": "390px"
+    },
+    "frame-mobile-h": {
+      "$type": "dimension",
+      "$value": "844px"
+    },
+    "frame-desktop-w": {
+      "$type": "dimension",
+      "$value": "1440px"
+    },
+    "sheet-snap-1": {
+      "$type": "dimension",
+      "$value": "104px"
+    },
+    "sheet-snap-2": {
+      "$type": "dimension",
+      "$value": "330px"
+    },
+    "sheet-snap-3": {
+      "$type": "dimension",
+      "$value": "610px"
+    }
+  },
+  "z": {
+    "map": {
+      "$type": "number",
+      "$value": 0
+    },
+    "pin": {
+      "$type": "number",
+      "$value": 1
+    },
+    "control": {
+      "$type": "number",
+      "$value": 5
+    },
+    "sheet": {
+      "$type": "number",
+      "$value": 10
+    },
+    "nav": {
+      "$type": "number",
+      "$value": 20
+    },
+    "toast": {
+      "$type": "number",
+      "$value": 30
+    },
+    "dialog": {
+      "$type": "number",
+      "$value": 40
+    }
+  },
+  "motion": {
+    "fast": {
+      "$type": "duration",
+      "$value": "150ms"
+    },
+    "base": {
+      "$type": "duration",
+      "$value": "250ms"
+    },
+    "map": {
+      "$type": "duration",
+      "$value": "300ms"
+    }
+  },
+  "state": {
+    "hover-mix": {
+      "$type": "number",
+      "$value": 0.12,
+      "$description": "mix surface with color.text 12%"
+    },
+    "pressed-mix": {
+      "$type": "number",
+      "$value": 0.22
+    },
+    "primary-hover-mix": {
+      "$type": "number",
+      "$value": 0.15
+    },
+    "primary-pressed-mix": {
+      "$type": "number",
+      "$value": 0.28
+    },
+    "disabled-opacity-switch": {
+      "$type": "number",
+      "$value": 0.45
+    }
+  },
+  "focus": {
+    "ring": {
+      "$type": "border",
+      "$value": {
+        "color": "{color.accent}",
+        "width": "3px",
+        "style": "solid"
+      },
+      "$description": "outline-offset 2px"
+    }
+  }
+}

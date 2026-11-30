@@ -1,0 +1,12 @@
+{
+ "note": "Hand-set facts for individual OSM buildings, applied to every tile (hand-built districts keep their own overrides). id = OSM way/relation id. src becomes 'curated'.",
+ "items": [
+  {
+   "id": 32082515,
+   "h": 102,
+   "k": "office",
+   "name": "ตึกช้าง (Elephant Tower)",
+   "source": "Skyscraper Center / Structurae: 32 floors, ~102 m, Phahonyothin x Ratchadaphisek"
+  }
+ ]
+}

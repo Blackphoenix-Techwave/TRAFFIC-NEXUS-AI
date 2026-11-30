@@ -1,0 +1,58 @@
+/* ลำดับ layer ต้องประกาศก่อนสิ่งอื่น: utilities ของ Tailwind ชนะสไตล์ MUI (layer mui) (R-08)
+ * ส่วนขยาย token ที่ชุด design ไม่มี เป็นข้อเสนอของ U3 ให้ UX/UI รีวิว (functional-spec "ส่วนขยาย token") */
+@layer theme, base, mui, components, utilities;
+
+:root {
+  /* ระดับคิว 0..4: 0 = free, 2 = heavy, 4 = jam; 1 และ 3 ผสมสีข้างเคียง */
+  --tn-queue-0: var(--tn-free);
+  --tn-queue-1: color-mix(in srgb, var(--tn-free) 50%, var(--tn-heavy));
+  --tn-queue-2: var(--tn-heavy);
+  --tn-queue-3: color-mix(in srgb, var(--tn-heavy) 50%, var(--tn-jam));
+  --tn-queue-4: var(--tn-jam);
+  /* ลายประกอบสี (ไม่สื่อด้วยสีอย่างเดียว): ไม่มี, จุด, เส้นทแยง, ตาราง, ทึบ */
+  --tn-queue-pattern-0: none;
+  --tn-queue-pattern-1: radial-gradient(currentColor 1px, transparent 1px) 0 0 / 6px 6px;
+  --tn-queue-pattern-2: repeating-linear-gradient(45deg, currentColor 0 1px, transparent 1px 6px);
+  --tn-queue-pattern-3:
+    linear-gradient(currentColor 1px, transparent 1px) 0 0 / 6px 6px,
+    linear-gradient(90deg, currentColor 1px, transparent 1px) 0 0 / 6px 6px;
+  /* ระดับ 4 "ทึบ": เส้นทแยงหนาถี่ เพื่อให้เห็นสีพื้นของระดับ ไม่บังสีทั้งหมด */
+  --tn-queue-pattern-4: repeating-linear-gradient(45deg, currentColor 0 3px, transparent 3px 5px);
+
+  /* ป้ายสถานะข้อมูล 5 ชนิด: สีพื้น ตัวอักษร ขอบ (พร้อมสัญลักษณ์และข้อความในคอมโพเนนต์) */
+  --tn-data-live-fg: var(--tn-free-text);
+  --tn-data-live-bg: var(--tn-free-bg);
+  --tn-data-live-border: var(--tn-free-text);
+  --tn-data-verified-fg: var(--primary);
+  --tn-data-verified-bg: var(--accent);
+  --tn-data-verified-border: var(--primary);
+  --tn-data-simulated-fg: var(--tn-sim);
+  --tn-data-simulated-bg: var(--card);
+  --tn-data-simulated-border: var(--tn-sim);
+  --tn-data-demo-fg: var(--tn-heavy-ink);
+  --tn-data-demo-bg: var(--tn-heavy-bg);
+  --tn-data-demo-border: var(--tn-heavy);
+  --tn-data-assumption-fg: var(--tn-heavy-ink);
+  --tn-data-assumption-bg: var(--tn-heavy-bg);
+  --tn-data-assumption-border: var(--tn-heavy);
+  --tn-data-unknown-fg: var(--tn-jam-text);
+  --tn-data-unknown-bg: var(--tn-jam-bg);
+  --tn-data-unknown-border: var(--tn-jam-text);
+
+  /* HUD นำทางและพื้นที่สัมผัสบนรถ */
+  --text-hud: 28px;
+  --size-touch-drive: 56px;
+
+  /* ระยะเวลาการเคลื่อนไหว (tokens.base.json motion.*) */
+  --motion-fast: 150ms;
+  --motion-base: 250ms;
+  --motion-map: 300ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-map: 0ms;
+  }
+}
