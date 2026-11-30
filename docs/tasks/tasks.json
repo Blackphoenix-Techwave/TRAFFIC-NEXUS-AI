@@ -44,6 +44,8 @@
    "backend/Dockerfile",
    "backend/.dockerignore",
    "docker-compose.yml",
+   "frontend/Dockerfile",
+   "frontend/.dockerignore",
    "backend/.env.example",
    "backend/tests/test_api*.py",
    "frontend/src/api/app.ts"

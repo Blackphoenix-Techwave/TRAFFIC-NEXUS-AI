@@ -204,10 +204,16 @@ def cmd_ship(args) -> int:
     message = f"{i}: {args.message}"
     git("commit", "--quiet", "-m", message)
     print("commit:", message)
-    pulled = git("pull", "--rebase", "--quiet", check=False)
+    # --autostash: other uncommitted files in this clone must not block the pull (they are restored after)
+    pulled = git("pull", "--rebase", "--autostash", "--quiet", check=False)
     if pulled.returncode:
-        sys.exit("pull --rebase ชนกับงานของคนอื่น แก้ conflict แล้ว `git rebase --continue` "
-                 f"จากนั้นรัน `git push` และ `task.py done {i}`\n{pulled.stderr.strip()}")
+        err = pulled.stderr.strip()
+        if "CONFLICT" in err or "conflict" in err:
+            hint = "ชนกับงานของคนอื่น แก้ conflict แล้ว `git rebase --continue`"
+        else:
+            hint = "ไม่สำเร็จ ดูข้อความด้านล่าง แก้แล้วรัน `git pull --rebase --autostash`"
+        sys.exit(f"commit อยู่ในเครื่องแล้ว แต่ pull --rebase {hint} "
+                 f"จากนั้นรัน `git push` และ `task.py done {i}`\n{err}")
     pushed = git("push", "--quiet", check=False)
     if pushed.returncode:
         sys.exit(f"push ไม่สำเร็จ commit อยู่ในเครื่องแล้ว ลอง `git push` แล้ว `task.py done {i}`\n"
