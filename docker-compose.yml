@@ -1,0 +1,28 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    image: traffic-nexus-backend
+    container_name: tn-backend
+    # backend/.env เก็บความลับ (TN_AI_*, CF_ACCESS_*) ไม่เข้า git
+    env_file:
+      - ./backend/.env
+    environment:
+      # ใน container ผูกทุก interface เพื่อให้ port mapping ทำงาน
+      TN_HOST: 0.0.0.0
+      TN_PORT: "8765"
+    ports:
+      # เปิดทุก interface ของเครื่อง host (0.0.0.0)
+      # ถ้าต้องการจำกัดเฉพาะเครื่องตัวเอง: TN_PUBLISH_HOST=127.0.0.1
+      - "${TN_PUBLISH_HOST:-0.0.0.0}:${TN_PUBLISH_PORT:-8765}:8765"
+    volumes:
+      # ข้อมูลแผนที่ สถิติ โมเดล (ใหญ่ ไม่ copy เข้า image)
+      # เขียนได้ เพราะ BE2 สร้างกราฟถนนลง data/city
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8765/api/config', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
