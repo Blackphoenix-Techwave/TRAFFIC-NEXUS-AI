@@ -154,6 +154,23 @@ def candidate_paths(net: Net, src: int, dst: int, k: int = 4, blocked=None):
     return accepted
 
 
+def candidate_paths_with_closures(net: Net, src: int, dst: int, k: int = 4, closed=None):
+    """เหมือน candidate_paths แต่ช่วงที่ปิดไม่ถูกห้าม: เส้นที่ผ่านยังอยู่ในผล (ให้ผู้เรียกระบุ closedSegmentIds)
+    ถ้าทุกเส้นผ่านช่วงปิด จะหาเส้นที่เลี่ยงเพิ่ม (ถ้ามี) และให้อยู่ในผลเสมอ โดยแทนเส้นที่ช้าสุดเมื่อครบ k แล้ว"""
+    paths = candidate_paths(net, src, dst, k)
+    if not paths or not closed:
+        return paths
+    if any(closed.isdisjoint(p) for p in paths):
+        return paths
+    clean = candidate_paths(net, src, dst, k, closed)
+    if not clean:
+        return paths  # ไม่มีทางเลี่ยง ทุกเส้นผ่านช่วงปิด
+    keep = paths[:max(0, k - 1)] if len(paths) >= k else paths
+    merged = keep + [clean[0]]
+    merged.sort(key=lambda q: path_time(net, q))
+    return merged
+
+
 def overlap_pcts(net: Net, paths) -> list[float]:
     """overlapPct ของแต่ละเส้น = ส่วนซ้อนมากสุดกับเส้นที่อยู่ก่อนหน้าในลำดับ (เส้นแรก = 0) หน่วยเปอร์เซ็นต์"""
     out = []
@@ -162,8 +179,110 @@ def overlap_pcts(net: Net, paths) -> list[float]:
     return out
 
 
-def build_route(graph, net: Net, path, rid: str, overlap_pct: float) -> dict:
-    """ประกอบ Route จากรายการดัชนีช่วง (steps และ closedSegmentIds ยังเป็น [])"""
+TURN_MIN_DEG = 30.0      # เบี่ยงน้อยกว่านี้ถือว่าตรงไป
+TURN_SLIGHT_MAX = 60.0   # น้อยกว่านี้ = เลี้ยวเล็กน้อย
+TURN_SHARP_MIN = 135.0   # มากกว่านี้ = เลี้ยวหักศอก
+NO_NAME_TH = "ทางไม่มีชื่อ"
+
+
+def _bearing(p, q) -> float:
+    """ทิศจาก p ไป q เป็นองศา 0..360 (0 = เหนือ) ใช้ระนาบท้องถิ่น"""
+    dx = (q[0] - p[0]) * math.cos(math.radians((p[1] + q[1]) / 2))
+    dy = q[1] - p[1]
+    return math.degrees(math.atan2(dx, dy)) % 360.0
+
+
+def _end_bearing(pts, last: bool) -> float | None:
+    """ทิศของปลายช่วง (จุดสุดท้ายสองจุด) หรือต้นช่วง (สองจุดแรก) ข้ามจุดซ้ำ"""
+    seq = list(reversed(pts)) if last else list(pts)
+    a = seq[0]
+    for b in seq[1:]:
+        if b[0] != a[0] or b[1] != a[1]:
+            return _bearing(b, a) if last else _bearing(a, b)
+    return None
+
+
+def _turn(prev_pts, next_pts):
+    """มุมเลี้ยวเป็นองศา (+ ขวา, - ซ้าย, -180..180) หรือ None ถ้าหาทิศไม่ได้"""
+    b0, b1 = _end_bearing(prev_pts, True), _end_bearing(next_pts, False)
+    if b0 is None or b1 is None:
+        return None
+    return (b1 - b0 + 180.0) % 360.0 - 180.0
+
+
+def _maneuver(angle: float) -> str:
+    side = "right" if angle > 0 else "left"
+    m = abs(angle)
+    if m < TURN_MIN_DEG:
+        return "straight"
+    if m < TURN_SLIGHT_MAX:
+        return f"slight_{side}"
+    if m < TURN_SHARP_MIN:
+        return side
+    return f"sharp_{side}"
+
+
+_VERB_TH = {
+    "slight_right": "เลี้ยวขวาเล็กน้อย",
+    "slight_left": "เลี้ยวซ้ายเล็กน้อย",
+    "right": "เลี้ยวขวา",
+    "left": "เลี้ยวซ้าย",
+    "sharp_right": "เลี้ยวขวาหักศอก",
+    "sharp_left": "เลี้ยวซ้ายหักศอก",
+}
+
+
+def build_steps(graph, net: Net, path) -> list[dict]:
+    """คำสั่งนำทางภาษาไทยจากเส้นทาง: เริ่ม, ทุกจุดที่เปลี่ยนถนนหรือเลี้ยว (เบี่ยง >= 30 องศา), ถึงปลายทาง
+    แต่ละ step = {maneuver, instructionTh, roadName, distanceM, location [lon, lat]} โดย distanceM = ระยะของ step นี้จนถึง step ถัดไป
+    ไม่มีข้อมูลห้ามเลี้ยว จึงไม่บอกกฎจราจร"""
+    if not path:
+        return []
+    a = graph.a
+    off, xy = a["geo_off"], a["geo_xy"]
+
+    def pts(e):
+        return xy[off[e]:off[e + 1]].tolist()
+
+    def name_of(e):
+        ni = int(a["name"][e])
+        return graph.names[ni] if ni >= 0 else None
+
+    steps = []
+
+    def open_step(maneuver, road, e):
+        loc = pts(e)[0]
+        road_txt = road or NO_NAME_TH
+        if maneuver == "depart":
+            text = f"ออกเดินทางไปตาม{road_txt}"
+        elif maneuver == "straight":
+            text = f"ตรงต่อไปที่{road_txt}"
+        else:
+            text = f"{_VERB_TH[maneuver]}เข้า{road_txt}"
+        steps.append({"maneuver": maneuver, "instructionTh": text, "roadName": road,
+                      "distanceM": 0.0, "location": [float(loc[0]), float(loc[1])]})
+
+    open_step("depart", name_of(path[0]), path[0])
+    steps[-1]["distanceM"] = net.length_of[path[0]]
+    for prev, cur in zip(path, path[1:]):
+        pn, cn = name_of(prev), name_of(cur)
+        angle = _turn(pts(prev), pts(cur))
+        m = "straight" if angle is None else _maneuver(angle)
+        if m == "straight" and pn == cn:
+            steps[-1]["distanceM"] += net.length_of[cur]
+            continue
+        open_step(m, cn, cur)
+        steps[-1]["distanceM"] = net.length_of[cur]
+    for st in steps:
+        st["distanceM"] = round(st["distanceM"], 1)
+    end = pts(path[-1])[-1]
+    steps.append({"maneuver": "arrive", "instructionTh": "ถึงปลายทาง", "roadName": None,
+                  "distanceM": 0.0, "location": [float(end[0]), float(end[1])]})
+    return steps
+
+
+def build_route(graph, net: Net, path, rid: str, overlap_pct: float, closed=None) -> dict:
+    """ประกอบ Route จากรายการดัชนีช่วง · closed = ชุดดัชนีช่วงที่ปิด (ช่วงของเส้นนี้ที่อยู่ในชุดนี้ใส่ใน closedSegmentIds)"""
     a = graph.a
     ids = graph._id_list()
     off, xy = a["geo_off"], a["geo_xy"]
@@ -192,8 +311,8 @@ def build_route(graph, net: Net, path, rid: str, overlap_pct: float) -> dict:
         "roadNames": road_names,
         "overlapPct": overlap_pct,
         "segmentIds": [ids[e] for e in path],
-        "closedSegmentIds": [],
-        "steps": [],
+        "closedSegmentIds": [ids[e] for e in path if closed and e in closed],
+        "steps": build_steps(graph, net, path),
         "labels": list(LABELS),
     }
 

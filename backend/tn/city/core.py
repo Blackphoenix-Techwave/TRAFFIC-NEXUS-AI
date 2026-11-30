@@ -122,29 +122,30 @@ class City:
 
     def alternatives(self, from_lonlat, to_lonlat, k=4, incidents=None):
         """เส้นผู้สมัครไม่เกิน k เส้น เร็วสุดก่อน (id r1..)
-        incidents = รหัสช่วงถนนที่ปิด: ตอนนี้ห้ามเส้นผ่านช่วงนั้น จึง closedSegmentIds เป็น [] เสมอ"""
+        incidents = รหัสช่วงถนนที่ปิด: เส้นที่ผ่านระบุช่วงนั้นใน closedSegmentIds
+        ถ้าทุกเส้นผ่านช่วงปิด จะมีเส้นที่เลี่ยงอย่างน้อยหนึ่งเส้นเมื่อมีทางเลี่ยง ถ้าไม่มีก็คืนเส้นที่ผ่านพร้อมระบุช่วงปิด"""
         a = _point(from_lonlat, "ต้นทาง")
         b = _point(to_lonlat, "ปลายทาง")
         if isinstance(k, bool) or not isinstance(k, int) or not 1 <= k <= MAX_K:
             raise ModelError("BAD_REQUEST", f"k ต้องเป็นจำนวนเต็ม 1 ถึง {MAX_K}")
-        blocked = None
+        closed = None
         if incidents is not None:
             if isinstance(incidents, (str, bytes)) or not isinstance(incidents, (list, tuple, set, frozenset)):
                 raise ModelError("BAD_REQUEST", "incidents ต้องเป็นรายการรหัสช่วงถนน")
-            blocked = set()
+            closed = set()
             for sid in incidents:
                 i = self.graph._i(sid) if isinstance(sid, str) else None
                 if i is None:
                     raise ModelError("UNKNOWN_SEGMENT", "ไม่รู้จักรหัสช่วงถนนที่ปิด")
-                blocked.add(i)
+                closed.add(i)
         src = self._snap(a, "ต้นทาง")
         dst = self._snap(b, "ปลายทาง")
         net = self._net_of()
-        paths = routing.candidate_paths(net, src, dst, k, blocked)
+        paths = routing.candidate_paths_with_closures(net, src, dst, k, closed)
         if not paths:
             raise ModelError("NO_ROUTE", "หาเส้นทางระหว่างสองจุดนี้ไม่พบ")
         overlaps = routing.overlap_pcts(net, paths)
-        return [routing.build_route(self.graph, net, p, f"r{n + 1}", overlaps[n]) for n, p in enumerate(paths)]
+        return [routing.build_route(self.graph, net, p, f"r{n + 1}", overlaps[n], closed) for n, p in enumerate(paths)]
 
 
 _city = None
