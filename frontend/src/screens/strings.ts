@@ -1,7 +1,15 @@
 // ข้อความของหน้าจอที่ UX1 เพิ่ม (ข้อความของคลังอยู่ใน src/ui/strings.th.ts)
 export const SCREEN_STRINGS = {
   viewSwitch: { label: "สลับหน้า", user: "ผู้ใช้", staff: "เจ้าหน้าที่" },
-  user: { sheetTitle: "เส้นทางของคุณ", sheetEmpty: "ยังไม่ได้ขอเดินทาง" },
+  user: {
+    sheetTitle: "เส้นทางของคุณ",
+    sheetEmpty: "ยังไม่ได้ขอเดินทาง",
+    requestLink: "จะไปไหน? ดูเวลาและเส้นทาง",
+    detailsLink: "ดูเหตุผลของ AI และหลักฐาน",
+    incidentsError: "โหลดเหตุจราจรไม่ได้ หมุดที่เห็นอาจไม่ใช่ข้อมูลล่าสุด",
+    iticStale: "▲ ข้อมูล iTIC ไม่ใช่ล่าสุด แสดงสำเนาเก่า",
+    iticDown: "■ ฟีด iTIC ใช้ไม่ได้ตอนนี้ แสดงเฉพาะรายงานจากผู้ใช้",
+  },
   // D2-Search: ข้อความตาม specs/screens/D2-Search.md
   search: {
     title: "ค้นหาปลายทาง",

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RouteScreen } from "../route-screen";
+import { useTripResult } from "../use-trip-result";
 import type { TripEndpoints } from "../trip-types";
 import { makeJob, makePolicy, makeTrip, mockFetch } from "./trip-fixtures";
 
@@ -10,9 +11,20 @@ const SILOM = { id: "p1", name: "สีลม", kind: "road", lonlat: [100.53, 1
 const CENTER = { label: "ที่ทำงาน", lonlat: [100.6, 13.8] as [number, number] };
 const HOME = { label: "บ้าน", lonlat: [100.5, 13.7] as [number, number] };
 
+// เหมือน App: ทริปและเส้นที่เลือกอยู่นอก RouteScreen
 function Harness({ initial }: { initial: TripEndpoints }) {
   const [value, setValue] = useState(initial);
-  return <RouteScreen value={value} onChange={setValue} />;
+  const trip = useTripResult();
+  const [selectedId, setSelectedId] = useState<string | undefined>();
+  return (
+    <RouteScreen
+      value={value}
+      onChange={setValue}
+      result={trip.state}
+      onRequested={trip.start}
+      selection={{ selectedId, onSelect: setSelectedId }}
+    />
+  );
 }
 
 afterEach(() => {

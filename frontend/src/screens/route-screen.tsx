@@ -12,10 +12,10 @@ import { Button } from "@/ui/primitives/button";
 import { NavLink } from "./nav-link";
 import { SCREEN_STRINGS } from "./strings";
 import { requestTrip, tripErrorMessage } from "./trip-api";
-import { TripResult } from "./trip-result";
+import { TripResult, type RouteSelection } from "./trip-result";
 import type { Place, TripEndpoints, TripRequestResult } from "./trip-types";
 import { usePlaceSearch } from "./use-place-search";
-import { useTripResult } from "./use-trip-result";
+import type { TripResultState } from "./use-trip-result";
 
 const S = SCREEN_STRINGS.trip;
 export const ROUTE_PATH = "/route";
@@ -24,8 +24,11 @@ export const SEARCH_HREF = "/search";
 export interface RouteScreenProps {
   value: TripEndpoints;
   onChange: (next: TripEndpoints) => void;
+  /** ผลการจัดเส้น (ยกขึ้นไปที่ App เพื่อให้แผนที่หน้า / ใช้ทริปเดียวกัน) */
+  result: TripResultState;
   /** ได้ผลเมื่อ POST /trips สำเร็จ: trip (จัดเส้นแล้ว) หรือ job (AI กำลังตัดสิน) */
-  onRequested?: (result: TripRequestResult) => void;
+  onRequested: (result: TripRequestResult) => void;
+  selection?: RouteSelection;
 }
 
 /**
@@ -33,13 +36,12 @@ export interface RouteScreenProps {
  * จุดเริ่มต้น (ช่องกรอก) ปลายทาง (ลิงก์ไป /search) และปุ่มขอเดินทาง → POST /trips
  * ยังไม่มี: ตัวเลือกเวลาออก คำแนะนำ AI และการ์ดเส้นทาง เพราะเป็นงาน UX3 และข้อมูลมาจากผลของ /trips
  */
-export function RouteScreen({ value, onChange, onRequested }: RouteScreenProps) {
+export function RouteScreen({ value, onChange, result, onRequested, selection }: RouteScreenProps) {
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const abort = useRef<AbortController | null>(null);
-  const tripResult = useTripResult();
   useEffect(() => () => abort.current?.abort(), []);
 
   // ช่องจุดเริ่มต้นแสดงชื่อที่เลือกไว้ ถ้ายังไม่เลือกแสดงข้อความที่กำลังพิมพ์
@@ -93,9 +95,8 @@ export function RouteScreen({ value, onChange, onRequested }: RouteScreenProps) 
     setError(null);
     try {
       const r = await requestTrip(from.lonlat, to.lonlat, controller.signal);
-      // ผลการจัดเส้น (UX3): รอ job แล้วโหลดทริป เก็บเฉพาะ tripId ไม่เก็บพิกัด
-      tripResult.start(r);
-      onRequested?.(r);
+      // ผลการจัดเส้น (UX3): App รอ job แล้วโหลดทริป เก็บเฉพาะ tripId ไม่เก็บพิกัด
+      onRequested(r);
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return;
       setError(tripErrorMessage(e));
@@ -159,7 +160,11 @@ export function RouteScreen({ value, onChange, onRequested }: RouteScreenProps) 
         >
           {S.submit}
         </Button>
-        <TripResult state={tripResult.state} />
+        <TripResult
+          state={result}
+          selectedId={selection?.selectedId}
+          onSelect={selection?.onSelect}
+        />
       </form>
     </PageLayout>
   );

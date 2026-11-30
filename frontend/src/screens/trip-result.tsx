@@ -1,8 +1,7 @@
 import { useId, useState } from "react";
-import type { Candidate, DataLabel, Evidence, Job, Policy, Route, Trip } from "@/api/app";
+import type { DataLabel, Evidence, Job, Policy, Trip } from "@/api/app";
 import type { StatusLabel } from "@/api/types";
-import { RouteOptionsPanel } from "@/map";
-import type { PolicyCandidate } from "@/map";
+import { RouteOptionsPanel, tripRoutes } from "@/map";
 import { AICard } from "@/ui/components/ai/ai-card";
 import { ErrorText, InfoList, Stepper } from "@/ui/components/display-parts";
 import { ExplainPanel, type ExplainSection } from "@/ui/components/explain-panel";
@@ -23,16 +22,6 @@ const KNOWN_LABELS: StatusLabel[] = ["LIVE", "VERIFIED", "SIMULATED", "DEMO_DATA
 export function statusLabelOf(labels: DataLabel[] | undefined): StatusLabel {
   const found = labels?.find((l): l is StatusLabel => (KNOWN_LABELS as string[]).includes(l));
   return found ?? "GENERIC_ASSUMPTION";
-}
-
-function toPanelCandidate(c: Candidate | Route): PolicyCandidate {
-  const trips = "activeTrips" in c ? c.activeTrips : 0;
-  return {
-    ...c,
-    id: c.id as PolicyCandidate["id"],
-    evidenceIds: "evidenceIds" in c ? c.evidenceIds : [],
-    activeTrips: typeof trips === "number" ? trips : trips.user + trips.simulated,
-  };
 }
 
 /** ข้อความหลักฐาน + ที่มา + "ไม่ยืนยัน" (อายุแสดงในป้ายสถานะข้อมูล) */
@@ -163,9 +152,24 @@ export function SourceStatusList({
   );
 }
 
-function Ready({ trip, policy }: { trip: Trip; policy: Policy | null }) {
-  const candidates = (policy?.candidates ?? [trip.route]).map(toPanelCandidate);
-  const [selected, setSelected] = useState<string | undefined>(trip.route.id);
+export interface RouteSelection {
+  /** เส้นที่ผู้ใช้เลือกดู ใช้ร่วมกับเส้นบนแผนที่ (TripRouteLayers) ไม่ส่ง = เส้นที่ระบบจัด */
+  selectedId?: string;
+  onSelect?: (id: string) => void;
+}
+
+function Ready({
+  trip,
+  policy,
+  selectedId,
+  onSelect,
+}: { trip: Trip; policy: Policy | null } & RouteSelection) {
+  // ตัวแปลงของ FE (map/routes/from-api.ts): ตัดเส้นที่วาดไม่ได้ และเติมเส้นของทริปถ้าไม่อยู่ใน policy
+  const { candidates, assignedId, distributed } = tripRoutes(trip, policy);
+  // ไม่มีผู้ควบคุมจากภายนอก (เช่น เทสต์) ใช้ state ของตัวเอง
+  const [own, setOwn] = useState<string | undefined>(undefined);
+  const selected = (onSelect ? selectedId : own) ?? assignedId;
+  const select = onSelect ?? setOwn;
   const label = statusLabelOf(trip.labels);
   const asOf = policy?.createdAt ?? trip.createdAt;
   // สรุปที่ถูกซ่อนไม่นำมาแสดงแทนเหตุผล
@@ -206,12 +210,12 @@ function Ready({ trip, policy }: { trip: Trip; policy: Policy | null }) {
         </h2>
         <RouteOptionsPanel
           candidates={candidates}
-          assignedId={trip.route.id}
+          assignedId={assignedId}
           selectedId={selected}
-          distributed={trip.distributed}
+          distributed={distributed}
           statusLabel={label}
           asOf={asOf}
-          onSelect={setSelected}
+          onSelect={select}
         />
       </section>
       {policy ? <ExplainPanel sections={explainSections(policy)} /> : null}
@@ -221,7 +225,11 @@ function Ready({ trip, policy }: { trip: Trip; policy: Policy | null }) {
 }
 
 /** ผลการจัดเส้น (UX3) ใต้ฟอร์มขอเดินทางในหน้า B1 */
-export function TripResult({ state }: { state: TripResultState }) {
+export function TripResult({
+  state,
+  selectedId,
+  onSelect,
+}: { state: TripResultState } & RouteSelection) {
   if (state.status === "idle") return null;
   if (state.status === "deciding") return <Deciding job={state.job} />;
   if (state.status === "error") {
@@ -239,6 +247,8 @@ export function TripResult({ state }: { state: TripResultState }) {
       key={`${state.trip.id}:${state.policy?.id ?? ""}`}
       trip={state.trip}
       policy={state.policy}
+      selectedId={selectedId}
+      onSelect={onSelect}
     />
   );
 }

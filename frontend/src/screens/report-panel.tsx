@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import { ApiError, api, type LonLat } from "@/api/app";
-import { MapPanel, PickedPoint, usePickPoint } from "@/map";
+import { IncidentPins, MapPanel, PickedPoint, useIncidents, usePickPoint } from "@/map";
 import { INCIDENT_TEXT } from "@/map/strings";
 import { ErrorText } from "@/ui/components/display-parts";
 import { Button } from "@/ui/primitives/button";
@@ -182,10 +182,13 @@ function ReportMap({
 }) {
   const [map, setMap] = useState<MapRef | null>(null);
   usePickPoint(map, { onPick, onOutOfArea });
+  // เหตุที่มีอยู่แล้ว ให้เห็นก่อนแจ้งซ้ำ (FE4)
+  const { incidents } = useIncidents();
   return (
     <section aria-label={R.mapLabel} className="flex flex-col gap-2">
       <p className="text-caption text-subtle-foreground">{R.pickHint}</p>
       <MapPanel className="h-72 overflow-hidden rounded-lg border" onHandle={setMap}>
+        <IncidentPins incidents={incidents} />
         <PickedPoint point={point} />
       </MapPanel>
     </section>
