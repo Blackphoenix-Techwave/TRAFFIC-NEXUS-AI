@@ -22,8 +22,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/ui/primitives/card";
 import { Input } from "@/ui/primitives/input";
 import { Progress } from "@/ui/primitives/progress";
 import { NavLink } from "./nav-link";
+import { ReportPanel } from "./report-panel";
 import type { CorridorCandidate, CorridorView } from "./staff-types";
 import { SCREEN_STRINGS } from "./strings";
+import { TestloadPanel } from "./testload-panel";
 import { HiddenNotice, SourceStatusList, explainFrom } from "./trip-result";
 import { useDistribution, type RefreshState } from "./use-distribution";
 import { ViewSwitch, type View } from "./view-switch";
@@ -284,6 +286,17 @@ export function StaffScreen({
                     />
                   ))
                 )}
+                <section aria-labelledby="demo-h" className="flex flex-col gap-3">
+                  <h2 id="demo-h" className="text-h2 font-semibold">
+                    {SCREEN_STRINGS.demo.heading}
+                  </h2>
+                  <TestloadPanel
+                    pin={d.pin}
+                    onOperatorError={d.onOperatorError}
+                    onChanged={() => void d.reload()}
+                  />
+                  <ReportPanel />
+                </section>
               </>
             ) : null}
           </>

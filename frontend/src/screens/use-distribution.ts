@@ -133,6 +133,11 @@ export function useDistribution(intervalMs = DISTRIBUTION_POLL_MS) {
   );
 
   return {
+    /** PIN ที่ใช้อยู่ (หน่วยความจำเท่านั้น) สำหรับเครื่องมือ demo ของ UX5 */
+    pin,
+    /** ส่งข้อผิดพลาดจาก endpoint ของเจ้าหน้าที่อื่น เพื่อให้ PIN ผิดถูกล้างแบบเดียวกัน */
+    onOperatorError: handleError,
+    reload: load,
     needPin: pinRequired === true && pin === null,
     pinError,
     submitPin,
