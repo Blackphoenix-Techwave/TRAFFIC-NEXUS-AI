@@ -281,6 +281,84 @@ def test_trim_line():
     assert trim_line([[100.5, 13.7], [100.5001, 13.7]], 250) == []
 
 
+def test_routing_model_error_becomes_thai_job_error():
+    from tn.schema import ModelError
+
+    class FarCity(FakeCity):
+        def alternatives(self, frm, to, k=4, incidents=None):
+            raise ModelError("NO_ROAD_NEARBY", "ไม่พบถนนใกล้ต้นทางภายใน 500 เมตร")
+
+    trips = TripStore()
+    planner = AIPlanner(FarCity(), trips, Distributor(FakeContext(), Model()), budget=ModelBudget(10, 2))
+    c = TestClient(create_app(city=FarCity(), planner=planner, trips=trips, jobs=JobQueue(), trips_per_minute=1000))
+    job = wait_job(c, c.post("/api/trips", json={"from": list(A), "to": list(B)}).json()["jobId"])
+    assert job["status"] == "failed"
+    assert job["error"] == {"code": "NO_ROAD_NEARBY", "message": "ไม่พบถนนใกล้ต้นทางภายใน 500 เมตร"}
+
+
+def test_closures_passed_to_routing_and_closed_route_gets_zero():
+    seen = []
+
+    class ClosingCity(FakeCity):
+        def alternatives(self, frm, to, k=4, incidents=None):
+            seen.append(incidents)
+            routes = super().alternatives(frm, to, k)
+            if incidents:
+                routes[0]["closedSegmentIds"] = ["s1"]
+            return routes
+
+    model = Model(shares=(50, 30, 20))
+    trips = TripStore()
+    planner = AIPlanner(ClosingCity(), trips, Distributor(FakeContext(), model), budget=ModelBudget(10, 2),
+                        closures_fn=lambda: ["s1"])
+    c = TestClient(create_app(city=ClosingCity(), planner=planner, trips=trips, jobs=JobQueue(), trips_per_minute=1000))
+    wait_job(c, c.post("/api/trips", json={"from": list(A), "to": list(B)}).json()["jobId"])
+    assert seen and seen[0] == ["s1"]
+    shares = {x["id"]: x["appliedShare"] for x in c.get("/api/distribution").json()["corridors"][0]["candidates"]}
+    assert shares["r1"] == 0 and sum(shares.values()) == 100
+
+
+def test_unknown_closure_segment_retries_without_closures():
+    from tn.allocator import find_routes
+    from tn.schema import ModelError
+
+    class Strict(FakeCity):
+        def alternatives(self, frm, to, k=4, incidents=None):
+            if incidents:
+                raise ModelError("UNKNOWN_SEGMENT", "ไม่รู้จักรหัสช่วงถนนที่ปิด")
+            return super().alternatives(frm, to, k)
+
+    assert find_routes(Strict(), A, B, 2, ["zzz"])[0]["id"] == "r1"
+
+
+def test_default_app_wires_real_sources(monkeypatch):
+    import tn.api as api_mod
+    from tn.context import ContextService
+
+    for k in ("TN_AI_BASE_URL", "TN_AI_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(api_mod, "_load_city", lambda: None)
+    app = api_mod.default_app()
+    planner = app.state.planner
+    assert isinstance(planner.distributor.context, ContextService)
+    assert app.state.store is not None and planner.closures_fn == app.state.store.routing
+    r = TestClient(app).get("/api/config").json()
+    assert r["cityAvailable"] is False
+
+
+def test_load_city_survives_map_not_built(monkeypatch):
+    # patch the lazy attribute on tn.city; importing tn.city.core here would break BE tests that check it stays unloaded
+    import tn.city
+    import tn.api as api_mod
+    from tn.schema import ModelError
+
+    def boom():
+        raise ModelError("MAP_NOT_BUILT", "ยังไม่ได้สร้างกราฟ")
+
+    monkeypatch.setitem(vars(tn.city), "get_city", boom)  # setattr would call the lazy __getattr__ first
+    assert api_mod._load_city() is None
+
+
 def test_ledger_counts_distinct_trips():
     led = Ledger()
     led.register("a", "user", [1, 2])

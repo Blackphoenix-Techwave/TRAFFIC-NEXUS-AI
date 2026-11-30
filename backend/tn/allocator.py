@@ -76,7 +76,7 @@ def closed_candidates(candidates: list[dict], context: dict) -> set[str]:
     per = context.get("perCandidate") or {}
     out = set()
     for c in candidates:
-        if c.get("closed"):
+        if c.get("closed") or c.get("closedSegmentIds"):  # BE4 marks routes through confirmed closures
             out.add(c["id"])
             continue
         for eid in per.get(c["id"]) or []:
@@ -212,6 +212,24 @@ class ModelBudget:
             return True
 
 
+ROUTING_ERRORS = {"BAD_POINT": "BAD_REQUEST", "UNKNOWN_SEGMENT": "INTERNAL"}
+
+
+def find_routes(city: Any, frm, to, k: int, closures: list | None = None) -> list[dict]:
+    """City.alternatives with BE4's ModelError turned into a JobError the web can show (Thai message kept)."""
+    from .schema import ModelError
+
+    try:
+        routes = city.alternatives(frm, to, k=k, incidents=closures or None)
+    except ModelError as e:
+        if e.code == "UNKNOWN_SEGMENT" and closures:  # a closure the graph no longer knows: route without it
+            return find_routes(city, frm, to, k, None)
+        raise JobError(ROUTING_ERRORS.get(e.code, e.code), e.message or "หาเส้นทางไม่สำเร็จ") from None
+    if not routes:
+        raise JobError("NO_ROUTE", "หาเส้นทางระหว่างสองจุดนี้ไม่พบ")
+    return routes
+
+
 def public_route(route: dict) -> dict:
     return {k: v for k, v in route.items() if k != "segmentIds"}
 
@@ -245,8 +263,9 @@ class AIPlanner:
 
     def __init__(self, city: Any, trips: TripStore, distributor: Distributor, *, clock: Callable[[], float] = time.time,
                  radius_m: float = CORRIDOR_RADIUS_M, policy_ttl_s: float = POLICY_TTL_S,
-                 budget: ModelBudget | None = None):
+                 budget: ModelBudget | None = None, closures_fn: Callable[[], list] | None = None):
         self.city = city
+        self.closures_fn = closures_fn  # BE5 IncidentStore.routing: segment ids closed by confirmed iTIC incidents
         self.trips = trips
         self.distributor = distributor
         self.clock = clock
@@ -364,9 +383,10 @@ class AIPlanner:
     def _decide_corridor(self, c: Corridor, frm, to, step, trigger: str) -> dict | None:
         """Ask the AI for this corridor. Returns an error dict, or None when a policy was set."""
         generation = self._generation
-        routes = self.city.alternatives(frm, to, k=4)
-        if not routes:
-            return {"code": "NO_ROUTE", "message": "หาเส้นทางระหว่างสองจุดนี้ไม่พบ"}
+        try:
+            routes = find_routes(self.city, frm, to, 4, self._closures())
+        except JobError as e:
+            return {"code": e.code, "message": e.message}
         candidates = []
         for r in routes:
             cand = dict(r)
@@ -439,9 +459,7 @@ class AIPlanner:
         if job:
             job.mode = "fastest"
             job.step("assign", "running")
-        routes = self.city.alternatives(frm, to, k=1)
-        if not routes:
-            raise JobError("NO_ROUTE", "หาเส้นทางระหว่างสองจุดนี้ไม่พบ")
+        routes = find_routes(self.city, frm, to, 1, self._closures())
         trip = self.trips.create(source=source, route=routes[0], distributed=False, policy_id=None,
                                  reason_th=f"ไม่ได้กระจาย: {reason}", labels=["GENERIC_ASSUMPTION"], frm=frm, to=to)
         trip.corridor_id = None
@@ -449,6 +467,14 @@ class AIPlanner:
         if job:
             job.step("assign", "done")
         return trip
+
+    def _closures(self) -> list:
+        if self.closures_fn is None:
+            return []
+        try:
+            return list(self.closures_fn() or [])
+        except Exception:  # closures are a hint for routing; never block a trip on them
+            return []
 
     def _corridor(self, frm, to) -> Corridor:
         with self._lock:

@@ -134,9 +134,9 @@ class FastestPlanner:
         job.step("assign")
         if self.city is None:
             raise JobError("CITY_UNAVAILABLE", "ยังไม่มีข้อมูลแผนที่ถนน จึงหาเส้นทางไม่ได้")
-        routes = self.city.alternatives(frm, to, k=1)
-        if not routes:
-            raise JobError("NO_ROUTE", "หาเส้นทางระหว่างสองจุดนี้ไม่พบ")
+        from .allocator import find_routes
+
+        routes = find_routes(self.city, frm, to, 1)
         trip = self.trips.create(
             source=source, route=routes[0], distributed=False, policy_id=None,
             reason_th="ยังไม่ได้เปิดการกระจายโดย AI จึงให้เส้นที่เร็วที่สุดตามแบบจำลอง (ไม่รวมสภาพจราจรสด)",
@@ -370,25 +370,19 @@ def _include_optional(app: FastAPI) -> None:
 
 
 def _load_city() -> Any:
-    """Load the road graph built by BE2, if present. Missing graph is not fatal: /config reports it."""
+    """BE2's road graph via tn.city.get_city(). Not built yet (MAP_NOT_BUILT) is not fatal: /config reports it."""
     try:
-        import tn.city as city_mod
-    except ModuleNotFoundError:
+        from tn.city import get_city
+    except ImportError:
         return None
-    for attr in ("load", "load_city"):
-        fn = getattr(city_mod, attr, None)
-        if callable(fn):
-            try:
-                return fn()
-            except FileNotFoundError:
-                log.warning("road graph not built yet (see BE2)")
-                return None
-    cls = getattr(city_mod, "City", None)
-    if cls is not None and callable(getattr(cls, "load", None)):
-        try:
-            return cls.load()
-        except FileNotFoundError:
-            log.warning("road graph not built yet (see BE2)")
+    from .schema import ModelError
+
+    try:
+        return get_city()
+    except ModelError as e:
+        log.warning("road graph not loaded: %s (run tools/build_city.py)", e.code)
+    except (OSError, ValueError) as e:
+        log.warning("road graph not loaded: %s", type(e).__name__)
     return None
 
 
@@ -411,23 +405,35 @@ def default_app() -> FastAPI:
         log.warning("AI not usable: %s", e.code)
         model = None
     city = _load_city()
+    store, itic_fn = _incident_sources(city)
     trips = TripStore()
-    planner = AIPlanner(city, trips, Distributor(None, model))
-    planner.distributor.context = _load_context(city, planner.load_fn)
+    planner = AIPlanner(city, trips, Distributor(None, model),
+                        closures_fn=store.routing if store is not None else None)
+    planner.distributor.context = _load_context(city, store, itic_fn, planner.load_fn)
     from .monitor import Monitor  # HD6: re-decide and suggest
 
     Monitor(planner).start()
-    return create_app(city=city, model=model, context=planner.distributor.context, planner=planner, trips=trips)
+    app = create_app(city=city, model=model, context=planner.distributor.context, planner=planner, trips=trips)
+    if store is not None:
+        app.state.store = store  # the /incidents router and the AI see the same reports
+    return app
 
 
-def _load_context(city: Any, load_fn: Any) -> Any:
-    """BE6's ContextService if present. tn.context.make_context(city=, load_fn=) is the expected entry point."""
+def _incident_sources(city: Any) -> tuple[Any, Any]:
+    """BE5: one IncidentStore shared by the router, the context and the router's closures; live iTIC feed."""
     try:
-        import tn.context as ctx_mod
-    except ModuleNotFoundError:
+        from tn.city import live
+        from tn.city.incidents import IncidentStore
+    except ImportError:
+        return None, None
+    return IncidentStore(city=city), live.fetch
+
+
+def _load_context(city: Any, store: Any, itic_fn: Any, load_fn: Any) -> Any:
+    """BE6: ContextService(city, store, itic_fn, vision_fn, load_fn). Camera (BE7) is not wired yet."""
+    try:
+        from tn.context import ContextService
+    except ImportError:
+        log.warning("tn.context not available; AI runs without evidence")
         return None
-    make = getattr(ctx_mod, "make_context", None)
-    if callable(make):
-        return make(city=city, load_fn=load_fn)
-    log.warning("tn.context has no make_context(city=, load_fn=); AI runs without evidence")
-    return None
+    return ContextService(city, store, itic_fn, None, load_fn)
