@@ -36,3 +36,13 @@ export const ROUTE_TEXT = {
   selectHint: "เลือกดูได้ ไม่เปลี่ยนเส้นที่ระบบจัดให้",
   pickPrefix: "ดูเส้น",
 } as const;
+// ข้อความของหมุดเหตุและการเลือกจุดแจ้ง (FE4)
+export const INCIDENT_TEXT = {
+  layerLabel: "หมุดเหตุบนแผนที่",
+  source: { itic: "iTIC", user: "ผู้ใช้" },
+  confirmed: "ยืนยันแล้ว",
+  pending: "รอยืนยัน",
+  userKind: "รายงานจากผู้ใช้",
+  pickedLabel: "จุดที่เลือกแจ้งเหตุ",
+  outOfArea: "จุดนี้อยู่นอกพื้นที่บริการ เลือกจุดในกรุงเทพฯ และปริมณฑล",
+} as const;
