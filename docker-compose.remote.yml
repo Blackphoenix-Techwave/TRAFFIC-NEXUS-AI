@@ -1,0 +1,21 @@
+# ใช้ตอนรันบน Docker remote (เช่น context zima)
+# bind mount (./data, ./frontend) ใช้ไม่ได้กับ remote เพราะ path เป็นของเครื่อง Mac
+# และ root filesystem ของ ZimaOS เป็น read-only -> "Read-only file system (os error 30)"
+#
+# วิธีใช้:
+#   ./scripts/remote-up.sh            (default context: kiri)
+#   TN_DOCKER_CONTEXT=zima ./scripts/remote-up.sh
+services:
+  backend:
+    volumes: !override
+      # named volume บนเครื่อง remote แทน ./data (seed ด้วย scripts/remote-up.sh)
+      - tn-data:/app/data
+  frontend:
+    # โค้ดถูก COPY เข้า image แล้ว ไม่ต้อง mount (HMR ใช้ไม่ได้บน remote ต้อง rebuild)
+    volumes: !reset []
+
+volumes:
+  tn-data:
+    name: tn-data
+    # สร้างโดย scripts/remote-up.sh
+    external: true

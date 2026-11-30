@@ -16,6 +16,11 @@ const headers = {
 const devHost = process.env.TN_DEV_HOST ?? "127.0.0.1";
 const apiTarget = process.env.TN_API_TARGET ?? "http://127.0.0.1:8765";
 const proxy = { "/api": { target: apiTarget, changeOrigin: false } };
+// โดเมนที่เปิดผ่าน reverse proxy / tunnel (Vite บล็อก Host อื่นที่ไม่ใช่ localhost) เพิ่มได้ด้วย TN_ALLOWED_HOSTS=a.com,b.com
+const allowedHosts = (process.env.TN_ALLOWED_HOSTS ?? "traffic-nexus.flsrw.dev")
+  .split(",")
+  .map((h) => h.trim())
+  .filter(Boolean);
 
 export default defineConfig(({ mode }) => {
   // mode "phone": HTTPS ใบรับรองเอง และเปิดในวง LAN เพื่อให้มือถือขอตำแหน่งได้
@@ -33,10 +38,11 @@ export default defineConfig(({ mode }) => {
       host: phone ? "0.0.0.0" : devHost,
       port: 5199,
       strictPort: true,
+      allowedHosts,
       headers,
       proxy,
     },
-    preview: { host: devHost, port: 4199, strictPort: true, headers, proxy },
+    preview: { host: devHost, port: 4199, strictPort: true, allowedHosts, headers, proxy },
     build: {
       // Tailwind v4 ต้องการ @property, color-mix() และ cascade layers
       target: ["chrome111", "edge111", "safari16.4", "firefox128"],
