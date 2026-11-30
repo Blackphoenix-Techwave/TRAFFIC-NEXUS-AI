@@ -25,5 +25,5 @@ COPY . .
 
 EXPOSE 8765
 
-# create_app เป็น factory ตาม HD2 (tn/api.py) ถ้าชื่อต่างให้แก้ที่นี่
-CMD ["sh", "-c", "exec uvicorn --factory tn.api:create_app --host \"$TN_HOST\" --port \"$TN_PORT\" --no-access-log"]
+# default_app เป็น factory ของ HD2 (tn/api.py) ที่โหลดกราฟถนนและโมเดลจาก env
+CMD ["sh", "-c", "exec uvicorn --factory tn.api:default_app --host \"$TN_HOST\" --port \"$TN_PORT\" --no-access-log"]

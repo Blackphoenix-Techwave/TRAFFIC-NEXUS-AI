@@ -119,7 +119,7 @@ python3 scripts/task.py done <รหัส>
 
 25 นาที · ก่อนแข่ง · ต้องรอ: BE1 · ต่อทีหลัง: —
 
-**ไฟล์ที่แก้ได้:** `backend/tn/__init__.py`, `backend/tn/api.py`, `backend/tn/jobs.py`, `backend/tn/trips.py`, `backend/run.sh`, `backend/.env.example`, `backend/tests/test_api*.py`, `frontend/src/api/app.ts`
+**ไฟล์ที่แก้ได้:** `backend/tn/__init__.py`, `backend/tn/api.py`, `backend/tn/jobs.py`, `backend/tn/trips.py`, `backend/run.sh`, `backend/Dockerfile`, `backend/.dockerignore`, `docker-compose.yml`, `frontend/Dockerfile`, `frontend/.dockerignore`, `backend/.env.example`, `backend/tests/test_api*.py`, `frontend/src/api/app.ts`
 
 **เป้า:** หน้าเว็บเรียก endpoint ตามสัญญาได้ตั้งแต่ต้น
 

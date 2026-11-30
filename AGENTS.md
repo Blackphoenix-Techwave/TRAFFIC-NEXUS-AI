@@ -13,13 +13,10 @@
 8. สรุปให้คน: ทำอะไรแล้ว ตรวจอย่างไร อะไรยังไม่ได้ตรวจ พร้อมคำสั่งส่งงาน
 
 ```bash
-git add <ไฟล์ของงาน>
-python3 scripts/task.py check
-bash scripts/check-before-commit.sh
-git commit -m "<รหัส>: <สรุป>"
-git pull --rebase && git push
-python3 scripts/task.py done <รหัส>
+python3 scripts/task.py ship <รหัส> -m "<สรุป>"
 ```
+
+`ship` ทำครบในคำสั่งเดียว: ถ้ายังไม่ได้ `git add` จะเลือกเฉพาะไฟล์ของงานนั้น → `check` → `check-before-commit.sh` → commit `"<รหัส>: <สรุป>"` → `pull --rebase` → push → `done` (ใส่ `--keep-open` ถ้ายังไม่ปิดงาน)
 
 ## สิ่งที่ AI ทำเองได้และไม่ได้
 

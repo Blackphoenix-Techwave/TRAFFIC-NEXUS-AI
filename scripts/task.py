@@ -180,6 +180,51 @@ def cmd_done(args) -> int:
     return 0
 
 
+def cmd_ship(args) -> int:
+    """check -> check-before-commit.sh -> commit -> pull --rebase -> push -> done, in one command.
+
+    If nothing is staged, stage the changed files of this task only (never other people's files).
+    """
+    task, mine = task_of(args.id), me()
+    i = task["id"]
+    if not mine["name"]:
+        sys.exit("ยังไม่ได้จองงานในเครื่องนี้: task.py claim " + i + " --name <ชื่อ>")
+    too_early()
+    if not changed(("diff", "--cached", "--name-only"), 0):
+        mine_files = [f for f in changed(("status", "--porcelain", "--untracked-files=all"), 3)
+                      if owned(f, task["files"])]
+        if not mine_files:
+            sys.exit(f"ไม่มีไฟล์ของ {i} ที่เปลี่ยน")
+        git("add", "--", *mine_files)
+        print(f"git add ไฟล์ของ {i}:", *mine_files, sep="\n  ")
+    if cmd_check(args):
+        return 1
+    if subprocess.run(["bash", str(ROOT / "scripts/check-before-commit.sh")], cwd=ROOT).returncode:
+        sys.exit("check-before-commit.sh ไม่ผ่าน ยังไม่ได้ commit")
+    message = f"{i}: {args.message}"
+    git("commit", "--quiet", "-m", message)
+    print("commit:", message)
+    # --autostash: other uncommitted files in this clone must not block the pull (they are restored after)
+    pulled = git("pull", "--rebase", "--autostash", "--quiet", check=False)
+    if pulled.returncode:
+        err = pulled.stderr.strip()
+        if "CONFLICT" in err or "conflict" in err:
+            hint = "ชนกับงานของคนอื่น แก้ conflict แล้ว `git rebase --continue`"
+        else:
+            hint = "ไม่สำเร็จ ดูข้อความด้านล่าง แก้แล้วรัน `git pull --rebase --autostash`"
+        sys.exit(f"commit อยู่ในเครื่องแล้ว แต่ pull --rebase {hint} "
+                 f"จากนั้นรัน `git push` และ `task.py done {i}`\n{err}")
+    pushed = git("push", "--quiet", check=False)
+    if pushed.returncode:
+        sys.exit(f"push ไม่สำเร็จ commit อยู่ในเครื่องแล้ว ลอง `git push` แล้ว `task.py done {i}`\n"
+                 f"{pushed.stderr.strip()}")
+    print("push แล้ว")
+    if args.keep_open:
+        print(f"ยังไม่ปิด {i} (--keep-open)")
+        return 0
+    return cmd_done(args)
+
+
 def cmd_release(args) -> int:
     task, mine = task_of(args.id), me()
     i = task["id"]
@@ -232,6 +277,12 @@ def main() -> int:
         p.add_argument("id")
         p.add_argument("--name")
         p.add_argument("--force", action="store_true")
+    p = sub.add_parser("ship", help="check, commit, pull --rebase, push แล้ว done ในคำสั่งเดียว")
+    p.add_argument("id")
+    p.add_argument("-m", "--message", required=True, help='สรุปงาน commit จะเป็น "<รหัส>: <สรุป>"')
+    p.add_argument("--keep-open", action="store_true", help="push แต่ยังไม่ done (ส่งงานบางส่วน)")
+    p.add_argument("--name")
+    p.add_argument("--force", action="store_true")
     args = parser.parse_args()
     return globals()["cmd_" + args.command](args)
 

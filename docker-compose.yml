@@ -26,3 +26,23 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+
+  frontend:
+    build:
+      context: ./frontend
+    image: traffic-nexus-frontend
+    container_name: tn-frontend
+    environment:
+      # Vite dev server ผูกทุก interface และส่งต่อ /api ไปยัง service backend
+      TN_DEV_HOST: 0.0.0.0
+      TN_API_TARGET: http://backend:8765
+    ports:
+      - "${TN_PUBLISH_HOST:-0.0.0.0}:${TN_FE_PUBLISH_PORT:-5199}:5199"
+    volumes:
+      # แก้โค้ดในเครื่องแล้ว HMR ทำงานใน container
+      - ./frontend:/app
+      # กัน node_modules ในเครื่องทับของใน container
+      - /app/node_modules
+    depends_on:
+      - backend
+    restart: unless-stopped

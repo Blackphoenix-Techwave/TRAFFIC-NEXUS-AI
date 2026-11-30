@@ -12,7 +12,10 @@ const headers = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Frame-Options": "DENY",
 };
-const proxy = { "/api": { target: "http://127.0.0.1:8765", changeOrigin: false } };
+// ใน container ตั้ง TN_DEV_HOST=0.0.0.0 และ TN_API_TARGET=http://backend:8765 (ดู docker-compose.yml)
+const devHost = process.env.TN_DEV_HOST ?? "127.0.0.1";
+const apiTarget = process.env.TN_API_TARGET ?? "http://127.0.0.1:8765";
+const proxy = { "/api": { target: apiTarget, changeOrigin: false } };
 
 export default defineConfig(({ mode }) => {
   // mode "phone": HTTPS ใบรับรองเอง และเปิดในวง LAN เพื่อให้มือถือขอตำแหน่งได้
@@ -27,13 +30,13 @@ export default defineConfig(({ mode }) => {
     resolve: { alias: { "@": path.resolve(__dirname, "src") } },
     publicDir: false,
     server: {
-      host: phone ? "0.0.0.0" : "127.0.0.1",
+      host: phone ? "0.0.0.0" : devHost,
       port: 5199,
       strictPort: true,
       headers,
       proxy,
     },
-    preview: { host: "127.0.0.1", port: 4199, strictPort: true, headers, proxy },
+    preview: { host: devHost, port: 4199, strictPort: true, headers, proxy },
     build: {
       // Tailwind v4 ต้องการ @property, color-mix() และ cascade layers
       target: ["chrome111", "edge111", "safari16.4", "firefox128"],
