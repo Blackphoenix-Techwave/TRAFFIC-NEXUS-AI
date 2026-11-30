@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Candidate, DataLabel, Evidence, Job, Policy, Route, Trip } from "@/api/app";
 import type { StatusLabel } from "@/api/types";
 import { RouteOptionsPanel } from "@/map";
@@ -38,7 +38,7 @@ function toPanelCandidate(c: Candidate | Route): PolicyCandidate {
 /** ข้อความหลักฐาน + ที่มา + "ไม่ยืนยัน" (อายุแสดงในป้ายสถานะข้อมูล) */
 // reasonHidden / summaryHidden มาจาก HD4 (backend/tn/allocator.py) แต่ยังไม่อยู่ในชนิดของ src/api/app.ts
 // จึงอ่านแบบไม่พึ่งชนิด เมื่อ Head เพิ่มชนิดแล้วให้อ่านตรงๆ
-const flag = (o: unknown, key: string) =>
+export const flag = (o: unknown, key: string) =>
   typeof o === "object" && o !== null && (o as Record<string, unknown>)[key] === true;
 
 /** ข้อความที่ระบบซ่อนเพราะตัวเลขไม่ผ่านการตรวจ (UX3 ข้อ 7) ต้องบอกผู้ใช้ว่าซ่อน */
@@ -51,7 +51,7 @@ function hiddenNotes(policy: Policy | null): string[] {
   return notes;
 }
 
-function HiddenNotice({ notes }: { notes: string[] }) {
+export function HiddenNotice({ notes }: { notes: string[] }) {
   if (notes.length === 0) return null;
   return (
     <Alert variant="warning" role="note" data-testid="hidden-notice">
@@ -70,29 +70,38 @@ function evidenceText(e: Evidence): string {
   return parts.filter(Boolean).join(" · ");
 }
 
-function explainSections(policy: Policy): ExplainSection[] {
+/** หลักฐานและการปรับตามกรอบเป็นหัวข้อของ ExplainPanel (ใช้ทั้งหน้าผู้ใช้และหน้าเจ้าหน้าที่) */
+export function explainFrom(
+  evidence: Evidence[],
+  adjustments: string[],
+  asOf: string,
+): ExplainSection[] {
   const sections: ExplainSection[] = [];
-  if (policy.evidence.length > 0) {
+  if (evidence.length > 0) {
     sections.push({
       title: S.evidence,
-      items: policy.evidence.map((e) => ({
+      items: evidence.map((e) => ({
         text: evidenceText(e),
         statusLabel: statusLabelOf(e.labels),
-        asOf: e.observedAt ?? policy.createdAt,
+        asOf: e.observedAt ?? asOf,
       })),
     });
   }
-  if (policy.adjustments.length > 0) {
+  if (adjustments.length > 0) {
     sections.push({
       title: S.adjustments,
-      items: policy.adjustments.map((text) => ({
+      items: adjustments.map((text) => ({
         text,
         statusLabel: "GENERIC_ASSUMPTION" as const,
-        asOf: policy.createdAt,
+        asOf,
       })),
     });
   }
   return sections;
+}
+
+function explainSections(policy: Policy): ExplainSection[] {
+  return explainFrom(policy.evidence, policy.adjustments, policy.createdAt);
 }
 
 function stepState(job: Job | null, step: string): keyof typeof S.stepState {
@@ -127,16 +136,25 @@ function Deciding({ job }: { job: Job | null }) {
   );
 }
 
-function Sources({ policy }: { policy: Policy }) {
-  if (policy.sources.length === 0) return null;
+/** สถานะแหล่งข้อมูล: ใช้ได้ / ใช้ไม่ได้ / เก่า / ไม่มีใกล้เส้น */
+export function SourceStatusList({
+  sources,
+  headingLevel = 2,
+}: {
+  sources: Policy["sources"];
+  headingLevel?: 2 | 3;
+}) {
+  const headingId = useId();
+  if (sources.length === 0) return null;
   const kinds = S.sourceKind as Record<string, string>;
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
-    <section aria-labelledby="sources-h" className="flex flex-col gap-2">
-      <h2 id="sources-h" className="text-h3 font-semibold">
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <Heading id={headingId} className="text-h3 font-semibold">
         {S.sourcesHeading}
-      </h2>
+      </Heading>
       <InfoList
-        items={policy.sources.map((s) => ({
+        items={sources.map((s) => ({
           label: kinds[s.kind] ?? s.kind,
           value: s.noteTh ? `${S.sourceState[s.status]} · ${s.noteTh}` : S.sourceState[s.status],
         }))}
@@ -197,7 +215,7 @@ function Ready({ trip, policy }: { trip: Trip; policy: Policy | null }) {
         />
       </section>
       {policy ? <ExplainPanel sections={explainSections(policy)} /> : null}
-      {policy ? <Sources policy={policy} /> : null}
+      {policy ? <SourceStatusList sources={policy.sources} /> : null}
     </div>
   );
 }
