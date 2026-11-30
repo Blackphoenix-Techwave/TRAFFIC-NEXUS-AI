@@ -88,7 +88,8 @@ def test_alternatives_shape_and_order(city):
     assert [r["id"] for r in routes] == [f"r{i + 1}" for i in range(len(routes))]
     for r in routes:
         assert set(r) == ROUTE_KEYS
-        assert r["steps"] == [] and r["closedSegmentIds"] == []
+        assert r["closedSegmentIds"] == []
+        assert r["steps"][0]["maneuver"] == "depart" and r["steps"][-1]["maneuver"] == "arrive"
         assert r["geometry"]["type"] == "LineString" and len(r["geometry"]["coordinates"]) >= 2
         assert r["geometry"]["coordinates"][0] == ll(0, 0) and r["geometry"]["coordinates"][-1] == ll(5, 5)
         assert r["distanceM"] > 0 and r["freeFlowS"] > 0
@@ -150,15 +151,69 @@ def test_fastest_prefers_fast_row(city):
     assert r1["roadNames"] == ["ถนนแถว0"]
 
 
-def test_incidents_blocked(city):
+def test_incidents_closed_marked_and_avoidable(city):
     base = city.alternatives(ll(0, 0), ll(5, 5), k=4)
     closed = base[0]["segmentIds"][len(base[0]["segmentIds"]) // 2]
     routes = city.alternatives(ll(0, 0), ll(5, 5), k=4, incidents=[closed])
-    assert routes and all(closed not in r["segmentIds"] and r["closedSegmentIds"] == [] for r in routes)
+    assert routes and len(routes) <= 4
+    for r in routes:
+        assert r["closedSegmentIds"] == ([closed] if closed in r["segmentIds"] else [])
+    assert any(closed not in r["segmentIds"] for r in routes)
+    assert [r["id"] for r in routes] == [f"r{i + 1}" for i in range(len(routes))]
+    times = [r["freeFlowS"] for r in routes]
+    assert times == sorted(times)
 
 
-def test_incidents_all_blocked_is_no_route(city):
-    assert code_of(city.alternatives, ll(0, 0), ll(5, 5), 4, city.graph.ids()) == "NO_ROUTE"
+def test_incidents_all_candidates_closed_adds_avoiding_route(city):
+    # ปิดช่วงที่ทุกเส้นผู้สมัครของ k=1 ใช้ แต่มีทางเลี่ยง: ต้องได้เส้นที่เลี่ยงแม้ k=1
+    only = city.alternatives(ll(0, 0), ll(5, 5), k=1)[0]
+    closed = only["segmentIds"][1]
+    routes = city.alternatives(ll(0, 0), ll(5, 5), k=1, incidents=[closed])
+    assert len(routes) == 1 and routes[0]["closedSegmentIds"] == [] and closed not in routes[0]["segmentIds"]
+
+
+def test_incidents_no_way_around_keeps_routes_marked(city):
+    # ปิดทุกช่วง: ไม่มีทางเลี่ยง ได้เส้นที่ผ่านพร้อมระบุช่วงปิดครบ
+    routes = city.alternatives(ll(0, 0), ll(5, 5), 4, city.graph.ids())
+    assert routes and all(r["closedSegmentIds"] == r["segmentIds"] for r in routes)
+    # incidents ว่าง = ไม่มีช่วงปิด
+    assert city.alternatives(ll(0, 0), ll(5, 5), 4, [])[0]["closedSegmentIds"] == []
+
+
+def test_steps_content(city):
+    r = city.alternatives(ll(0, 0), ll(5, 0), k=1)[0]
+    st = r["steps"]
+    assert [x["maneuver"] for x in st] == ["depart", "arrive"]
+    assert st[0]["roadName"] == "ถนนแถว0" and "ถนนแถว0" in st[0]["instructionTh"]
+    assert st[0]["distanceM"] == pytest.approx(r["distanceM"], abs=0.2)
+    assert st[-1]["instructionTh"] == "ถึงปลายทาง"
+    assert st[0]["location"] == ll(0, 0) and st[-1]["location"] == ll(5, 0)
+    json.dumps(st)
+
+
+def test_steps_turns(city):
+    # (0,0) -> (3,0) ตามแถว 0 (ไปทางตะวันออก) แล้ว -> (3,3) ขึ้นเหนือ = เลี้ยวซ้าย
+    g = city.graph
+    net = routing.Net(g)
+    def seg(c0, r0, c1, r1):
+        for sid in g.ids():
+            s = g.segment(sid)
+            if g.node_lonlat(s["fromNode"]) == pytest.approx(ll(c0, r0)) and g.node_lonlat(s["toNode"]) == pytest.approx(ll(c1, r1)):
+                return g._i(sid)
+    path = [seg(0, 0, 1, 0), seg(1, 0, 2, 0), seg(2, 0, 2, 1), seg(2, 1, 3, 1), seg(3, 1, 3, 2)]
+    steps = routing.build_steps(g, net, path)
+    assert [x["maneuver"] for x in steps] == ["depart", "left", "right", "left", "arrive"]
+    assert steps[1]["instructionTh"] == "เลี้ยวซ้ายเข้าถนนหลัก2"
+    assert steps[2]["instructionTh"] == "เลี้ยวขวาเข้าถนนแถว1"
+    assert steps[0]["distanceM"] == pytest.approx(2 * steps[1]["distanceM"], rel=0.05)
+    assert routing.build_steps(g, net, []) == []
+
+
+def test_steps_straight_change_of_name_and_u_turn_angles():
+    assert routing._maneuver(10) == "straight" and routing._maneuver(-45) == "slight_left"
+    assert routing._maneuver(90) == "right" and routing._maneuver(-170) == "sharp_left"
+    assert routing._turn([[0, 0], [0, 1]], [[0, 1], [1, 1]]) == pytest.approx(90)
+    assert routing._turn([[0, 0], [0, 0]], [[0, 0], [1, 1]]) is None
 
 
 def test_errors(city):
