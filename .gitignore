@@ -27,3 +27,6 @@ __pycache__/
 # personal tool settings and editor files
 .claude/
 .DS_Store
+
+# personal AI tool config
+.kiro/hooks/
