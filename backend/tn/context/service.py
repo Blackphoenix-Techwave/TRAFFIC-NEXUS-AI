@@ -103,7 +103,7 @@ class ContextService:
                  max_per_candidate=MAX_PER_CANDIDATE, stale_max_age_s=STALE_MAX_AGE_S, clock=time.time):
         self.city, self.store = city, store
         self._sources = build_defaults(city=city, store=store, itic_fn=itic_fn, vision_fn=vision_fn,
-                                       load_fn=load_fn, weather_fn=weather_fn, calendar_fn=calendar_fn)
+                                       load_fn=load_fn, weather_fn=weather_fn, calendar_fn=calendar_fn, clock=clock)
         self._sources.update(sources or {})  # ฉีดทีละแหล่ง (เทสหรือเพิ่มแหล่งใหม่)
         self._timeouts = {**DEFAULT_TIMEOUTS, **(timeouts or {})}
         self._order = list(ORDER) + [n for n in self._sources if n not in ORDER]

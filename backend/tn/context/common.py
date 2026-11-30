@@ -3,6 +3,7 @@
 """
 from __future__ import annotations
 
+import math
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -64,3 +65,36 @@ def iso_th(epoch: float) -> str:
 def unavailable(note: str) -> dict:
     """ผลของแหล่งที่ใช้ไม่ได้ ไม่มี items และไม่เติมค่าเอง"""
     return {"status": "unavailable", "note": note, "items": []}
+def _coords(candidate):
+    """รายการ [lon, lat] ที่ใช้ได้จาก geometry ของเส้นทาง ข้ามจุดผิดรูป"""
+    g = candidate.get("geometry") if isinstance(candidate, dict) else None
+    raw = g.get("coordinates") if isinstance(g, dict) else None
+    out = []
+    for p in raw if isinstance(raw, (list, tuple)) else []:
+        if (isinstance(p, (list, tuple)) and len(p) >= 2
+                and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x == x for x in p[:2])):
+            out.append((float(p[0]), float(p[1])))
+    return out
+def sample_ends_mid(candidate):
+    """จุดต้น กลาง (ตามระยะทาง) ปลาย ของเส้น เป็น [(lon, lat)] ไม่ซ้ำกัน (A10)"""
+    pts = _coords(candidate)
+    if len(pts) < 2:
+        return pts[:1]
+    cum = [0.0]
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        dx = (x2 - x1) * math.cos(math.radians((y1 + y2) / 2))
+        cum.append(cum[-1] + math.hypot(dx, y2 - y1))
+    half = cum[-1] / 2
+    mid = next((i for i, c in enumerate(cum) if c >= half), len(pts) - 1)
+    out = []
+    for p in (pts[0], pts[mid], pts[-1]):
+        if p not in out:
+            out.append(p)
+    return out
+def bbox(candidate, margin_deg=0.0):
+    """(min_lon, min_lat, max_lon, max_lat) ของเส้น ขยายด้วย margin หรือ None ถ้าไม่มี geometry"""
+    pts = _coords(candidate)
+    if not pts:
+        return None
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return (min(xs) - margin_deg, min(ys) - margin_deg, max(xs) + margin_deg, max(ys) + margin_deg)

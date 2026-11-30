@@ -1,4 +1,4 @@
-"""BE6 ชิ้น A: โครง ContextService ใช้ store และแหล่งปลอม ไม่ต่อเน็ต"""
+"""BE6 ชิ้น A: โครง ContextService ใช้ store และแหล่งปลอม ไม่ต่อเน็ต (ชิ้น B–D ดู test_context_sources.py)"""
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -40,7 +40,10 @@ def item(key, text="ทดสอบ", kind="incident", **kw):
     return {"key": key, "kind": kind, "textTh": text, "source": "ปลอม", "observedAt": NOW - 60, **kw}
 
 
+def _no_net(points, timeout=None):
+    raise OSError("ไม่ต่อเน็ตในเทส")
 def svc(sources=None, clock=None, **kw):
+    kw.setdefault("weather_fn", _no_net)  # ค่าเริ่มต้นของ weather ต่อ Open-Meteo จริง เทสต้องไม่ต่อเน็ต
     return ContextService(city=object(), store=FakeStore(), itic_fn=lambda: {}, vision_fn=None, load_fn=None,
                           sources=sources, clock=clock or Clock(), **kw)
 
@@ -98,10 +101,10 @@ def test_ids_stable_across_calls_and_time():
         svc({"incident": lambda c: [item("a")]}).collect(cands("r1"))["perCandidate"]
 
 
-def test_store_is_accepted_and_untouched_by_piece_a():
+def test_default_incident_source_reads_store_once_per_collect():
     s = svc()
     s.collect(cands("r1"))
-    assert s.store.calls == 0  # ชิ้น B ค่อยใช้
+    assert s.store.calls == 1  # ชิ้น B: เรียก store.merged(itic_fn()) ครั้งเดียวต่อรอบ
 
 
 def test_no_candidates():
