@@ -1,6 +1,8 @@
-import { ArrowUpDown, LocateFixed } from "lucide-react";
+import { ArrowUpDown, LocateFixed, MapPin } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { EndpointPicker, type EndpointKey } from "@/map";
 import { requestLocation } from "@/map/location";
+import { ENDPOINT_TEXT } from "@/map/strings";
 import { ErrorText } from "@/ui/components/display-parts";
 import { SearchResultRow } from "@/ui/components/lists";
 import { TextButton } from "@/ui/components/navigation-parts";
@@ -13,7 +15,7 @@ import { NavLink } from "./nav-link";
 import { SCREEN_STRINGS } from "./strings";
 import { requestTrip, tripErrorMessage } from "./trip-api";
 import { TripResult, type RouteSelection } from "./trip-result";
-import type { Place, TripEndpoints, TripRequestResult } from "./trip-types";
+import type { LonLat, Place, TripEndpoints, TripRequestResult } from "./trip-types";
 import { usePlaceSearch } from "./use-place-search";
 import type { TripResultState } from "./use-trip-result";
 
@@ -41,6 +43,7 @@ export function RouteScreen({ value, onChange, result, onRequested, selection }:
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -76,6 +79,11 @@ export function RouteScreen({ value, onChange, result, onRequested, selection }:
     }
   };
 
+  // ปักหมุดบนแผนที่ (ต่อจาก FE4): ใช้ชื่อคงที่ ไม่แสดงพิกัดเป็นตัวเลข
+  const pickOnMap = (key: EndpointKey, lonlat: LonLat) => {
+    setTyped("");
+    change({ ...value, [key]: { label: ENDPOINT_TEXT.pickedName, lonlat } });
+  };
   const swap = () => {
     setTyped("");
     change({ from: value.to, to: value.from });
@@ -129,10 +137,21 @@ export function RouteScreen({ value, onChange, result, onRequested, selection }:
             <LocateFixed aria-hidden="true" className="size-4" />
             {locating ? S.locating : S.useMyLocation}
           </TextButton>
+          <TextButton onClick={() => setMapOpen((v) => !v)} aria-expanded={mapOpen}>
+            <MapPin aria-hidden="true" className="size-4" />
+            {mapOpen ? S.hideMap : S.pickOnMap}
+          </TextButton>
           <Button type="button" variant="outline" size="icon" aria-label={S.swap} onClick={swap}>
             <ArrowUpDown aria-hidden="true" />
           </Button>
         </div>
+        {mapOpen ? (
+          <EndpointPicker
+            from={value.from?.lonlat ?? null}
+            to={value.to?.lonlat ?? null}
+            onPick={pickOnMap}
+          />
+        ) : null}
         <div aria-live="polite">
           {search.status === "loading" ? (
             <p className="text-caption text-subtle-foreground">{S.searching}</p>

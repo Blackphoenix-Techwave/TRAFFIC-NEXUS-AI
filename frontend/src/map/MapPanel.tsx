@@ -33,11 +33,19 @@ export interface MapPanelProps {
    * แผงในกรอบนี้ไม่ทับแถบ attribution ข้อจำกัดของข้อมูล และเมนูล่างที่อยู่นอกกรอบ
    */
   sheet?: (container: HTMLElement) => ReactNode;
+  /** แผงที่ลอยบนขอบบนของแผนที่ เช่น HUD นำทาง (FE5) อยู่เหนือข้อความสถานะของแผนที่ */
+  overlay?: ReactNode;
+  /**
+   * ซ่อนปุ่มซูมและเลื่อนแผนที่ ใช้ระหว่างนำทางบนจอเล็กที่ปุ่มบังลูกศรของผู้ใช้ (กล้องตามผู้ใช้อยู่แล้ว
+   * และ HUD มีปุ่มกลับมาตาม) ไม่ส่ง = แสดงตามปกติ
+   */
+  hideControls?: boolean;
 }
 
 /** มุมมองเริ่มต้น: กลางกรุงเทพฯ */
 const DEFAULT_VIEW = { longitude: 100.5347, latitude: 13.7563, zoom: 12 };
 const LOCATE_ZOOM = 15;
+const MAX_PITCH = 70;
 const PAN_STEP_PX = 100;
 const PAN_DELTA: Record<MapPanDirection, [number, number]> = {
   up: [0, -PAN_STEP_PX],
@@ -53,7 +61,7 @@ registerBlockedProtocol(maplibregl);
  * แผนที่พื้นหลังพร้อมปุ่มควบคุมและ attribution สร้างแผนที่ครั้งเดียว สลับพื้นหลังด้วยการเปลี่ยน style
  * ความสูงมาจากผู้เรียก (`className`) ตัวแผงยืดเต็มความกว้าง
  */
-export function MapPanel({ className, children, onHandle, sheet }: MapPanelProps) {
+export function MapPanel({ className, children, onHandle, sheet, overlay, hideControls = false }: MapPanelProps) {
   const [region, setRegion] = useState<HTMLDivElement | null>(null);
   const basemap = useBasemap();
   const catalogue = useAttribution();
@@ -93,7 +101,8 @@ export function MapPanel({ className, children, onHandle, sheet }: MapPanelProps
         ref={setRegion}
         role="region"
         aria-label={UI_STRINGS.map.region}
-        className="relative min-h-40 flex-1 overflow-hidden"
+        // overflow-clip ไม่ใช่ overflow-hidden: โฟกัสปุ่มในแผงล่างต้องไม่เลื่อนกรอบแผนที่ (hidden ยังเลื่อนด้วยโค้ดได้)
+        className="relative min-h-40 flex-1 overflow-clip"
       >
         {/* ล้อม children ด้วย: ชั้นของผู้เรียกที่พังต้องไม่ทำให้ attribution และทั้งหน้าหายไป */}
         <div className="absolute inset-0 bg-map-land">
@@ -105,6 +114,8 @@ export function MapPanel({ className, children, onHandle, sheet }: MapPanelProps
               // เปลี่ยน style ทั้งชุด: style เดิมถูกตัดเหตุการณ์และยกเลิกคำขอ จึงไม่ปนกับของแหล่งใหม่
               styleDiffing={false}
               initialViewState={DEFAULT_VIEW}
+              // ค่าเริ่มต้นของ MapLibre จำกัดที่ 60 องศา โหมดนำทาง 3D ใช้ 62 (FE5)
+              maxPitch={MAX_PITCH}
               attributionControl={false}
               transformRequest={transformRequest}
               style={{ width: "100%", height: "100%" }}
@@ -131,6 +142,11 @@ export function MapPanel({ className, children, onHandle, sheet }: MapPanelProps
         </div>
         {/* ข้อความอยู่มุมบนซ้าย ปุ่มควบคุมอยู่มุมล่างขวา */}
         <div className="pointer-events-none absolute top-3 right-3 left-3 flex flex-col items-start gap-2">
+          {overlay ? (
+            <div data-testid="map-overlay" className="pointer-events-auto w-full max-w-md">
+              {overlay}
+            </div>
+          ) : null}
           {/* ข้อความพื้นหลังอยู่ท้ายสุด ปุ่มลองใหม่จึงติดกับข้อความที่มันแก้ */}
           <div role="status" className="flex max-w-md flex-col items-start gap-2">
             {status ? <p className={NOTICE}>{MAP_TEXT.location[status]}</p> : null}
@@ -148,7 +164,7 @@ export function MapPanel({ className, children, onHandle, sheet }: MapPanelProps
             </Button>
           ) : null}
         </div>
-        <div className="absolute right-3 bottom-3">
+        <div className="absolute right-3 bottom-3" hidden={hideControls}>
           <MapControls
             compact={!desktop}
             onZoom={(d) => (d === 1 ? handle.current?.zoomIn() : handle.current?.zoomOut())}
