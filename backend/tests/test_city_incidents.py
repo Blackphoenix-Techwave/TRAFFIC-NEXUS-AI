@@ -239,12 +239,115 @@ def test_apply_triage_unknown_id_and_non_dict():
         s.apply_triage(a["id"], "no")
 
 
-def test_routing_returns_empty_for_now_and_city_kw_does_not_load_graph():
-    s = IncidentStore(city=object())
+# ---------- C: roadName และ routing() ----------
+class FakeCity:
+    """segments_near คืนตามพิกัดที่ตั้งไว้ (ใกล้สุดก่อน) รับรัศมีมาตรวจ"""
+    def __init__(self, near=None, rev=None):
+        self.near = near or {}
+        self.rev = rev or {}
+        self.calls = []
+    def segments_near(self, lonlat, radius_m=60):
+        self.calls.append((tuple(lonlat), radius_m))
+        v = self.near.get(tuple(lonlat), [])
+        if isinstance(v, Exception):
+            raise v
+        return [x for x in v if x["distanceM"] <= radius_m]
+    def segment(self, sid):
+        if sid not in self.rev:
+            raise ModelError("UNKNOWN_SEGMENT", "x")
+        return {"segmentId": sid, "reverseId": self.rev[sid]}
+def seg(sid, d, name="ถนนทดสอบ"):
+    return {"segmentId": sid, "name": name, "distanceM": d}
+def test_road_name_nearest_within_60m_for_itic_and_user():
+    city = FakeCity({(100.5, 13.7): [seg("s1", 12.0, "ถนนสุขุมวิท"), seg("s2", 40.0, "ซอย")], tuple(IN_AREA): [seg("s9", 5.0, "ถนนพระราม 4")]})
+    s = IncidentStore(city=city, clock=Clock())
+    u = s.add(IN_AREA, "x")
+    assert u["roadName"] == "ถนนพระราม 4"
+    out = {i["source"]: i for i in s.merged({"events": [ev("1")]})}
+    assert out["itic"]["roadName"] == "ถนนสุขุมวิท" and out["user"]["roadName"] == "ถนนพระราม 4"
+    assert all(r == 60 for _, r in city.calls)
+def test_road_name_none_when_no_road_error_or_blank_name_or_no_city():
+    for near in ([], ModelError("OUT_OF_AREA", "x"), RuntimeError("boom"), [seg("s1", 3.0, "  ")], [seg("s1", 61.0)]):
+        s = IncidentStore(city=FakeCity({(100.5, 13.7): near}), clock=Clock())
+        assert s.merged({"events": [ev("1")]})[0]["roadName"] is None
+    assert IncidentStore(clock=Clock()).merged({"events": [ev("1")]})[0]["roadName"] is None
+def test_road_name_is_cached_per_point():
+    city = FakeCity({(100.5, 13.7): [seg("s1", 1.0, "ก")]})
+    s = IncidentStore(city=city, clock=Clock())
+    s.merged({"events": [ev("1")]}); s.merged({"events": [ev("1")]})
+    assert len(city.calls) == 1
+def test_road_error_is_not_cached():
+    city = FakeCity({(100.5, 13.7): RuntimeError("not ready")})
+    s = IncidentStore(city=city, clock=Clock())
+    assert s.merged({"events": [ev("1")]})[0]["roadName"] is None
+    city.near[(100.5, 13.7)] = [seg("s1", 1.0, "ก")]
+    assert s.merged({"events": [ev("1")]})[0]["roadName"] == "ก"
+def routing_store(events, near=None, rev=None, clock=None):
+    city = FakeCity(near if near is not None else {(100.5, 13.7): [seg("a", 10.0), seg("z", 20.0)]}, rev if rev is not None else {"a": "b"})
+    s = IncidentStore(city=city, clock=clock or Clock())
+    s.merged({"events": events})
+    return s, city
+def test_routing_closes_nearest_segment_both_directions_within_30m():
+    s, city = routing_store([ev("1")])
+    assert s.routing() == ["a", "b"]
+    assert (( 100.5, 13.7), 30) in city.calls
+def test_routing_no_reverse_id_gives_only_forward():
+    s, _ = routing_store([ev("1")], rev={"a": None})
+    assert s.routing() == ["a"]
+def test_routing_only_roadclosed_icon():
+    s, _ = routing_store([ev("1", icon="accident"), ev("2", icon="construction"), ev("3", icon="jam")])
     assert s.routing() == []
+def test_routing_start_older_than_7_days_is_ignored_but_boundary_kept():
+    s, _ = routing_store([ev("1", start_h=-24 * 7 - 1)])
+    assert s.routing() == []
+    s, _ = routing_store([ev("1", start_h=-24 * 7)])
+    assert s.routing() == ["a", "b"]
+def test_routing_stops_at_stopsAt():
+    c = Clock()
+    s, _ = routing_store([ev("1", stop_h=1)], clock=c)
+    assert s.routing() == ["a", "b"]
+    c.t += 3600
+    assert s.routing() == []
+def test_routing_ignores_not_yet_started_and_missing_stop():
+    s, _ = routing_store([ev("1", start_h=1, stop_h=3), ev("2", stopsAt=None), ev("3", stopsAt="bad")])
+    assert s.routing() == []
+def test_routing_ignores_user_reports_even_if_triaged_roadclosed():
+    city = FakeCity({tuple(IN_AREA): [seg("u", 1.0)]}, {"u": "v"})
+    s = IncidentStore(city=city, clock=Clock())
+    u = s.add(IN_AREA, "ถนนปิด")
+    s.apply_triage(u["id"], triage(type="roadclosed", lanesClosed=3))
+    s.merged({"events": []})
+    assert s.routing() == []
+def test_routing_no_road_within_30m_or_city_error_skips_that_event_only():
+    near = {(100.5, 13.7): [], (100.6, 13.8): RuntimeError("x"), (100.7, 13.9): [seg("k", 4.0)]}
+    s, _ = routing_store([ev("1"), ev("2", lon=100.6, lat=13.8), ev("3", lon=100.7, lat=13.9)], near=near, rev={"k": "l"})
+    assert s.routing() == ["k", "l"]
+def test_routing_dedupes_and_uses_latest_merged_feed():
+    s, _ = routing_store([ev("1"), ev("2")])
+    assert s.routing() == ["a", "b"]
+    s.merged({"events": []})
+    assert s.routing() == []
+    s.merged(None)
+    assert s.routing() == []
+def test_routing_before_any_merged_or_without_city_is_empty():
+    assert IncidentStore(city=FakeCity(), clock=Clock()).routing() == []
+    s = IncidentStore(clock=Clock())
+    s.merged({"events": [ev("1")]})
+    assert s.routing() == []
+def test_routing_old_iso_without_offset_is_read_as_bangkok():
+    s, _ = routing_store([ev("1", startsAt=datetime.fromtimestamp(NOW - 3600, TH).replace(tzinfo=None).isoformat(),
+                             stopsAt=datetime.fromtimestamp(NOW + 3600, TH).replace(tzinfo=None).isoformat())])
+    assert s.routing() == ["a", "b"]
+def test_store_with_city_kw_does_not_load_graph():
+    IncidentStore(city=FakeCity()).routing()
     assert "tn.city.core" not in sys.modules
-
-
+def test_get_incidents_fills_road_name_from_app_city(monkeypatch):
+    app = FastAPI()
+    app.include_router(routes.router, prefix="/api")
+    app.state.city = FakeCity({(100.5, 13.7): [seg("s1", 2.0, "ถนนทดสอบ")]})
+    monkeypatch.setattr(live, "fetch", lambda: {"status": "live", "asOf": None, "stale": False, "events": [ev("5")], "attribution": "a"})
+    with TestClient(app) as c:
+        assert c.get("/api/incidents").json()["incidents"][0]["roadName"] == "ถนนทดสอบ"
 def test_store_threadsafe_adds():
     s = IncidentStore()
     ts = [threading.Thread(target=lambda: [s.add(IN_AREA, "x") for _ in range(20)]) for _ in range(10)]

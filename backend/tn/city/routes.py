@@ -61,10 +61,11 @@ def _triage_job(store: IncidentStore, model, incident_id: str, text: str) -> Non
 
 
 @router.get("/incidents")
-def get_incidents(request: Request):
+async def get_incidents(request: Request):
+    store = store_of(request)
     try:
-        feed = live.fetch()
-        items = store_of(request).merged(feed)
+        feed = await run_in_threadpool(live.fetch)
+        items = await run_in_threadpool(store.merged, feed)  # หา roadName อาจแตะกราฟ ไม่บล็อก event loop
     except Exception:  # noqa: BLE001
         return error_response("INTERNAL", "ระบบขัดข้อง ลองใหม่อีกครั้ง")
     return {"incidents": items,
@@ -92,7 +93,7 @@ async def post_incident(request: Request, background: BackgroundTasks):
     if model is None:  # ตกลงกับ Head ข้อ 4 ข: ไม่มีโมเดล = ไม่รับรายงาน (ไม่เก็บค้าง pending)
         return error_response("AI_UNAVAILABLE", "ระบบ AI ยังไม่พร้อม ขณะนี้รับรายงานไม่ได้")
     try:
-        incident = store.add(body.get("lonlat"), text)
+        incident = await run_in_threadpool(store.add, body.get("lonlat"), text)
     except ModelError as ex:
         return error_response(ex.code, ex.message)
     background.add_task(_triage_job, store, model, incident["id"], incident["textTh"])
