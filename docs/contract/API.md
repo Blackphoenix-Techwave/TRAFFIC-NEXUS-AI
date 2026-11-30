@@ -51,6 +51,22 @@ Trip      = {id, source: user|simulated, status: active|arrived|cancelled|expire
              labels, createdAt, expiresAt, suggestion}
 ```
 
+## รายละเอียดที่ล็อกใน HD1 (รวบรวมจากแผนรายคน)
+```
+Place     = {id, name, nameEn, kind: road|district|place, lonlat}                       # BE3
+Route     = {id: r1..r4, geometry, distanceM, freeFlowS, roadNames, overlapPct, segmentIds, steps}  # BE4
+Job       = {status: queued|running|done|failed, kind: decide|refresh|testload, trace: [{step, status, atS}],
+             mode, tripId, policyId, error?}
+Suggestion= {policyId, route, reasonTh, savedS (ลบหรือ null ได้), createdAt}             # HD6
+Config    = {ai: {configured, model}, serviceArea: [minLon, minLat, maxLon, maxLat], attribution: [...],
+             distributionEnabled, operatorPinRequired}
+```
+- ข้อผิดพลาดทุก endpoint: `{"error": {"code", "message"}}` โดย `message` เป็นภาษาไทย
+- รหัสที่หน้าเว็บต้องรองรับ: `BAD_REQUEST` (400), `OUT_OF_AREA` (400), `NOT_FOUND` (404), `STALE` (409),
+  `RATE_LIMITED` (429), `PIN_REQUIRED` / `PIN_INVALID` (401), `AI_UNAVAILABLE` (503), `INTERNAL` (500)
+- คำขอที่มีพิกัดใช้ POST เท่านั้น (ไม่ให้พิกัดไปอยู่ใน URL หรือ log)
+- `trace[].step` ตามลำดับ: `context` (รวมข้อมูล) → `ai` (ถาม AI) → `bounds` (บังคับกรอบ) → `assign` (จัดเส้น)
+
 ## Interface ภายใน backend (ใช้ทำงานคู่ขนาน)
 ```python
 City.search(q, limit=8, near=None) -> list[Place]                                  # BE3
