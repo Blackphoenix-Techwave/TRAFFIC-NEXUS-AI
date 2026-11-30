@@ -1,11 +1,11 @@
-import { act, render, renderHook, screen } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { MapRef } from "react-map-gl/maplibre";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fromIticEvent, fromUserReport, IncidentPins, PickedPoint, pinLabel, usePickPoint } from "..";
+import { fromApiIncident, fromApiIncidents, IncidentPins, PickedPoint, pinLabel, useIncidents, usePickPoint } from "..";
 import { ageLong, ageMinutes, ageShort } from "../incidents/age";
 import { CLICK_GUARD_MS, inServiceArea, LONG_PRESS_MS } from "../incidents/pick-point";
-import { eventMap, ITIC, NOW, REPORT } from "./incident-fixtures";
+import { API_ITIC, API_USER, eventMap, NOW } from "./incident-fixtures";
 vi.mock("react-map-gl/maplibre", async () => {
   const React = await import("react");
   return {
@@ -13,8 +13,8 @@ vi.mock("react-map-gl/maplibre", async () => {
       React.createElement("div", null, children),
   };
 });
-const itic = fromIticEvent(ITIC)!;
-const user = fromUserReport(REPORT, "รายงานจากผู้ใช้")!;
+const itic = fromApiIncident(API_ITIC)!;
+const user = fromApiIncident(API_USER)!;
 describe("age", () => {
   it("คำนวณนาทีและกันเวลาอนาคตกับเวลาเสีย", () => {
     expect(ageMinutes("2026-11-30T04:55:00Z", NOW)).toBe(5);
@@ -31,19 +31,77 @@ describe("age", () => {
     expect(ageLong(null)).toBe("ไม่ทราบเวลา");
   });
 });
-describe("ตัวแปลงข้อมูล", () => {
-  it("iTIC: พิกัด [lon, lat] ยืนยันแล้ว ชนิดตาม icon", () => {
-    expect(itic).toMatchObject({ source: "itic", kind: "accident", at: [100.5, 13.75], confirmed: true });
-    expect(fromIticEvent({ ...ITIC, icon: "roadclosed" })?.kind).toBe("construction");
-    expect(fromIticEvent({ ...ITIC, icon: "ไม่รู้จัก" })?.kind).toBe("jam");
+describe("ตัวแปลงข้อมูลจาก API", () => {
+  it("iTIC: พิกัด [lon, lat] ยืนยันแล้ว ชนิดตาม kind", () => {
+    expect(itic).toMatchObject({ id: "itic-9", source: "itic", kind: "accident", kindTh: "อุบัติเหตุ", at: [100.5, 13.75], confirmed: true });
+    expect(fromApiIncident({ ...API_ITIC, kind: "roadclosed" })).toMatchObject({ kind: "construction", kindTh: "ปิดถนน" });
+    expect(fromApiIncident({ ...API_ITIC, kind: "brokendown" })).toMatchObject({ kind: "jam", kindTh: "รถเสีย" });
   });
-  it("พิกัดเสียถูกทิ้ง ไม่วางหมุดผิดที่", () => {
-    expect(fromIticEvent({ ...ITIC, lat: Number.NaN })).toBeNull();
-    expect(fromUserReport({ ...REPORT, lonlat: [Number.NaN, 1] }, "x")).toBeNull();
+  it("ชนิดที่ไม่รู้จักหรือ null ใช้หมุด jam และข้อความทั่วไป ไม่แต่งชนิด", () => {
+    expect(fromApiIncident({ ...API_ITIC, kind: "fire" })).toMatchObject({ kind: "jam", kindTh: "เหตุอื่น ๆ" });
+    expect(fromApiIncident({ ...API_USER, kind: null })).toMatchObject({ kind: "jam" });
   });
-  it("ผู้ใช้: ยังไม่ยืนยันเป็นค่าเริ่มต้น", () => {
-    expect(user).toMatchObject({ source: "user", confirmed: false });
-    expect(fromUserReport({ ...REPORT, confirmed: true }, "x")?.confirmed).toBe(true);
+  it("ผู้ใช้: ยังไม่ยืนยัน (unconfirmed) เป็นขอบประ", () => {
+    expect(user).toMatchObject({ id: "u-ab12cd34", source: "user", kind: "flood", confirmed: false });
+  });
+  it("เหตุที่ AI คัดทิ้ง (dismissed) ไม่แสดงบนแผนที่", () => {
+    expect(fromApiIncident({ ...API_USER, status: "dismissed" })).toBeNull();
+  });
+  it("ข้อมูลผิดรูปถูกทิ้ง ไม่วางหมุดผิดที่", () => {
+    for (const bad of [null, 5, {}, { ...API_ITIC, id: "" }, { ...API_ITIC, source: "x" },
+      { ...API_ITIC, lonlat: [Number.NaN, 1] }, { ...API_ITIC, lonlat: [1] }, { ...API_ITIC, lonlat: ["1", "2"] }]) {
+      expect(fromApiIncident(bad)).toBeNull();
+    }
+    expect(fromApiIncidents("ไม่ใช่รายการ")).toEqual([]);
+    expect(fromApiIncidents([API_ITIC, null, API_USER])).toHaveLength(2);
+  });
+  it("ไม่มี unconfirmed ที่เป็น false ชัดเจน นับเป็นยังไม่ยืนยัน", () => {
+    expect(fromApiIncident({ ...API_ITIC, unconfirmed: undefined })?.confirmed).toBe(false);
+  });
+});
+describe("useIncidents", () => {
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+  afterEach(() => vi.useRealTimers());
+  const ok = (extra = {}) => ({ incidents: [API_ITIC, API_USER], itic: { status: "live", stale: false }, ...extra });
+  it("โหลดแล้วได้หมุด และสถานะ ok", async () => {
+    const fetcher = vi.fn().mockResolvedValue(ok());
+    const { result } = renderHook(() => useIncidents(fetcher, 1000));
+    expect(result.current.status).toBe("loading");
+    await waitFor(() => expect(result.current.status).toBe("ok"));
+    expect(result.current.incidents.map((i) => i.id)).toEqual(["itic-9", "u-ab12cd34"]);
+    expect(result.current).toMatchObject({ iticStale: false, iticDown: false });
+  });
+  it("ดึงซ้ำตามรอบ และหยุดเมื่อเลิกใช้", async () => {
+    const fetcher = vi.fn().mockResolvedValue(ok());
+    const { unmount } = renderHook(() => useIncidents(fetcher, 1000));
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(fetcher.mock.calls.length).toBeGreaterThanOrEqual(3);
+    unmount();
+    const n = fetcher.mock.calls.length;
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(fetcher).toHaveBeenCalledTimes(n);
+  });
+  it("ฟีด iTIC เก่าหรือล่ม บอกสถานะให้ผู้เรียก", async () => {
+    const stale = renderHook(() => useIncidents(vi.fn().mockResolvedValue(ok({ itic: { status: "live", stale: true } })), 1000));
+    await waitFor(() => expect(stale.result.current.iticStale).toBe(true));
+    const down = renderHook(() => useIncidents(vi.fn().mockResolvedValue(ok({ incidents: [API_USER], itic: { status: "unavailable", stale: false } })), 1000));
+    await waitFor(() => expect(down.result.current.iticDown).toBe(true));
+    expect(down.result.current.incidents).toHaveLength(1);
+  });
+  it("ล้มเหลวแล้วคงหมุดชุดล่าสุดและบอก error โดยไม่ส่งข้อความดิบ", async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(ok()).mockRejectedValue(new Error("__TN_FIXTURE__ raw"));
+    const { result } = renderHook(() => useIncidents(fetcher, 1000));
+    await waitFor(() => expect(result.current.status).toBe("ok"));
+    await act(() => vi.advanceTimersByTimeAsync(1100));
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    expect(result.current.incidents).toHaveLength(2);
+    expect(JSON.stringify(result.current)).not.toContain("raw");
+  });
+  it("คำตอบผิดรูปไม่ทำให้พัง", async () => {
+    const { result } = renderHook(() => useIncidents(vi.fn().mockResolvedValue({}), 1000));
+    await waitFor(() => expect(result.current.status).toBe("ok"));
+    expect(result.current.incidents).toEqual([]);
   });
 });
 describe("IncidentPins", () => {

@@ -6,10 +6,11 @@ export interface RouteGeometry {
   type: "LineString";
   coordinates: LonLat[];
 }
+/** รหัสผู้สมัครตามสัญญา: r1..r4 (ฝั่ง API ประกาศเป็น string) */
 export type CandidateId = "r1" | "r2" | "r3" | "r4";
 /** ผู้สมัครหนึ่งเส้นใน `policy.candidates` ฟิลด์จากการตัดสินของ AI เป็น optional เพราะ AI อาจใช้ไม่ได้ */
 export interface PolicyCandidate {
-  id: CandidateId;
+  id: string;
   geometry: RouteGeometry;
   distanceM: number;
   freeFlowS: number;
