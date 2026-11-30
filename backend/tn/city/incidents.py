@@ -2,7 +2,8 @@
 
 Incident = {id, source: itic|user, status, kind, lonlat, textTh, observedAt, ageS,
             roadName, unconfirmed, labels, triage|null}
-ชิ้น C (จับเหตุเข้าถนน) ยังไม่ทำ: roadName = None เสมอ และ routing() คืน [] ชั่วคราว
+roadName = ชื่อถนนใกล้สุดภายใน 60 ม. (จับผิดฝั่งหรือเข้าซอยข้างได้ ให้แสดงว่า "ใกล้") ไม่มี city หรือไม่มีถนน = None
+routing() = ช่วงถนนที่ปิดจากเหตุ iTIC roadclosed ตามข้อ A1 ของ PHASES.md 3.1
 """
 from __future__ import annotations
 
@@ -17,6 +18,9 @@ from tn.schema import ModelError
 TH = timezone(timedelta(hours=7))
 USER_TTL_S = 3600            # A4: อายุรายงานผู้ใช้ 1 ชม. คงที่
 ITIC_OLD_S = 7 * 86400       # A2: เหตุ iTIC เริ่มเกิน 7 วัน ยังอยู่ใน GET แต่ติดป้าย
+NAME_RADIUS_M = 60           # C: รัศมีหา roadName
+CLOSE_RADIUS_M = 30          # A1: รัศมีจับเหตุปิดถนนเข้าช่วงถนน
+_NAME_CACHE_MAX = 4000
 TEXT_CAP = 300
 MAX_USER = 1000
 STATUSES = ("pending_triage", "triaged", "dismissed")
@@ -78,12 +82,36 @@ def _check_triage(t) -> dict:
 
 class IncidentStore:
     def __init__(self, *, city=None, clock=time.time):
-        self._city = city  # ใช้ใน routing() (ชิ้น C) ไม่โหลดกราฟที่นี่
+        self._city = city  # ใช้หา roadName และ routing() ไม่โหลดกราฟที่นี่ (ไม่มี city = ไม่จับเหตุเข้าถนน)
+        self._names: dict = {}
         self._clock = clock
         self._lock = threading.Lock()
         self._user: dict[str, dict] = {}
         self._last_itic: dict | None = None
 
+    def _road_name(self, lonlat):
+        """ชื่อถนนใกล้สุดภายใน 60 ม. หรือ None (ไม่มี city / ไม่มีถนน / ชื่อว่าง / city ขัดข้อง)"""
+        city = self._city
+        if city is None:
+            return None
+        key = (lonlat[0], lonlat[1])
+        if key in self._names:
+            return self._names[key]
+        try:
+            near = city.segments_near([lonlat[0], lonlat[1]], NAME_RADIUS_M)
+        except Exception:  # noqa: BLE001  OUT_OF_AREA, MAP_NOT_BUILT ฯลฯ ไม่แคชเพราะอาจหายได้
+            return None
+        name = near[0].get("name") if near else None
+        name = " ".join(name.split()) if isinstance(name, str) and name.strip() else None
+        if len(self._names) >= _NAME_CACHE_MAX:
+            self._names.clear()
+        self._names[key] = name
+        return name
+    def _with_roads(self, views):
+        """เติม roadName นอก lock (หาถนนอาจช้า)"""
+        for v in views:
+            v["roadName"] = self._road_name(v["lonlat"])
+        return views
     def _purge(self, now):
         for k in [k for k, v in self._user.items() if now - v["createdAt"] >= USER_TTL_S]:
             del self._user[k]
@@ -146,7 +174,8 @@ class IncidentStore:
                 rid = f"u-{secrets.token_hex(4)}"
             rec = {"id": rid, "lonlat": ll, "text": clean, "createdAt": now, "status": "pending_triage", "triage": None}
             self._user[rid] = rec
-            return self._user_view(rec, now)
+            view = self._user_view(rec, now)
+        return self._with_roads([view])[0]
 
     def merged(self, itic) -> list:
         """itic = ผลของ live.fetch() รับค่าผิดรูปได้ เหตุ dismissed ยังอยู่ในผล ผู้ใช้ผลกรองเอง"""
@@ -161,6 +190,7 @@ class IncidentStore:
             self._last_itic = itic if isinstance(itic, dict) else None
             self._purge(now)
             out += [self._user_view(r, now) for r in self._user.values()]
+        self._with_roads(out)
         out.sort(key=lambda x: x["ageS"])
         return out
 
@@ -174,8 +204,50 @@ class IncidentStore:
                 raise ModelError("NOT_FOUND", "ไม่พบเหตุที่ระบุ")
             rec["triage"] = t
             rec["status"] = "triaged" if t["relevant"] else "dismissed"
-            return self._user_view(rec, now)
+            view = self._user_view(rec, now)
+        return self._with_roads([view])[0]
 
+    @staticmethod
+    def _closure_point(e, now):
+        """lonlat ของเหตุ iTIC ที่ปิดถนนอยู่ตอนนี้ตาม A1 หรือ None"""
+        if not isinstance(e, dict) or e.get("icon") != "roadclosed":
+            return None
+        try:
+            lon, lat = float(e["lon"]), float(e["lat"])
+            start, stop = (datetime.fromisoformat(str(e[k])) for k in ("startsAt", "stopsAt"))
+        except (KeyError, TypeError, ValueError):
+            return None
+        if e.get("id") in (None, "") or not in_service_area(lon, lat):
+            return None
+        start_s = (start if start.tzinfo else start.replace(tzinfo=TH)).timestamp()
+        stop_s = (stop if stop.tzinfo else stop.replace(tzinfo=TH)).timestamp()
+        if not start_s <= now < stop_s or now - start_s > ITIC_OLD_S:
+            return None
+        return [lon, lat]
     def routing(self) -> list:
-        """ชั่วคราวจนกว่าชิ้น C เสร็จ: คืน [] เสมอ = "ยังไม่ได้ตรวจ" ไม่ได้แปลว่าไม่มีถนนปิด (ตกลงกับ Head ข้อ 3 ก)"""
-        return []
+        """A1: รหัสช่วงถนน (ทั้งสองทิศ) ที่ปิดจากเหตุ iTIC roadclosed ที่ยังมีผลในฟีดล่าสุดของ merged()
+        รายงานผู้ใช้ไม่นับ ไม่มี city หรือยังไม่เคย merged = [] จุดที่หาถนนไม่ได้ข้าม"""
+        city = self._city
+        with self._lock:
+            feed = self._last_itic
+        events = feed.get("events") if isinstance(feed, dict) else None
+        if city is None or not isinstance(events, list):
+            return []
+        now = self._clock()
+        out: list = []
+        for e in events:
+            p = self._closure_point(e, now)
+            if p is None:
+                continue
+            try:
+                near = city.segments_near(p, CLOSE_RADIUS_M)
+                if not near:
+                    continue
+                sid = near[0]["segmentId"]
+                rev = city.segment(sid).get("reverseId")
+            except Exception:  # noqa: BLE001
+                continue
+            for x in (sid, rev):
+                if x and x not in out:
+                    out.append(x)
+        return out
