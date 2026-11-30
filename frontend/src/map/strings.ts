@@ -20,3 +20,19 @@ export const MAP_TEXT = {
     unsupported: "เบราว์เซอร์นี้ไม่รองรับการหาตำแหน่ง",
   },
 } as const;
+// ข้อความของชั้นเส้นทางและการ์ดเส้นทาง (FE3)
+export const ROUTE_TEXT = {
+  listLabel: "เส้นทางผู้สมัคร",
+  layersLabel: "เส้นทางบนแผนที่",
+  assigned: "เส้นที่ระบบจัดให้",
+  assignedBadge: "★ ระบบจัดให้",
+  modelNote: "ประมาณจากแบบจำลอง",
+  km: "กม.",
+  share: "สัดส่วน",
+  shareAppliedPrefix: "จัดจริง",
+  zeroShare: "ไม่ได้รับการจัด",
+  noShare: "ไม่มีสัดส่วน",
+  notDistributed: "ระบบ AI ใช้ไม่ได้ จึงให้เส้นที่เร็วที่สุดและไม่ได้กระจายเส้นทาง",
+  selectHint: "เลือกดูได้ ไม่เปลี่ยนเส้นที่ระบบจัดให้",
+  pickPrefix: "ดูเส้น",
+} as const;
