@@ -1,5 +1,7 @@
 // ข้อความของแผนที่ (คอมโพเนนต์ใน ui/ มีข้อความของตัวเองใน ui/strings.th.ts)
 export const MAP_TEXT = {
+  // ข้อความ attribution ของ Open-Meteo (src/strings.ts ยังไม่มี และงานแผนที่แก้ไฟล์นั้นไม่ได้)
+  openMeteo: "ข้อมูลอากาศ: Open-Meteo (CC-BY 4.0)",
   tiles: {
     primary: "OpenFreeMap © OpenMapTiles ข้อมูลจาก OpenStreetMap",
     fallback: "ไทล์แผนที่: © OpenStreetMap contributors",
@@ -45,4 +47,13 @@ export const INCIDENT_TEXT = {
   userKind: "รายงานจากผู้ใช้",
   pickedLabel: "จุดที่เลือกแจ้งเหตุ",
   outOfArea: "จุดนี้อยู่นอกพื้นที่บริการ เลือกจุดในกรุงเทพฯ และปริมณฑล",
+} as const;
+// ข้อจำกัดของข้อมูลที่ต้องบอกผู้ใช้ทุกหน้าที่มีแผนที่ (FE8)
+export const LIMITS_TEXT = {
+  label: "ข้อจำกัดของข้อมูล",
+  items: [
+    "ไม่มีความเร็วจราจรสดทั้งเมือง",
+    "นับเฉพาะทริปที่ขอผ่านแอปนี้",
+    "ห้ามใช้ขณะขับรถ",
+  ],
 } as const;

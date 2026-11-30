@@ -9,17 +9,42 @@ import { UI_STRINGS } from "@/ui/strings.th";
  * เป็นทางเลือกแทนการลาก (WCAG 2.5.7) ใช้ vaul แบบ modal={false} เพื่อให้แผนที่ยังใช้ได้
  * แผงต้องยึดที่ `top-0`: vaul เลื่อนแผงลงเป็นระยะ (ความสูงหน้าต่าง − ระดับ) ถ้ายึดที่ขอบล่างจะตกต่ำกว่าระดับจริง
  * ระดับที่สูงกว่าหน้าต่างถูกจำกัดเท่าความสูงหน้าต่าง ไม่เช่นนั้น handle และปุ่มจะหลุดขอบบน
+ * ส่ง `container` (element ที่ `position: relative` และ `overflow: hidden`) เพื่อให้แผงอยู่ในกรอบนั้นเท่านั้น
+ * ใช้ตอนที่ใต้แผนที่มีแถบ attribution และเมนูล่างที่แผงต้องไม่ทับ ระดับจะอิงความสูงของ container
+ * ไม่ส่ง = ยึดกับหน้าต่างเหมือนเดิม
  */
 const LEVELS_PX = [104, 330, 610];
 
-function subscribeResize(onChange: () => void) {
-  window.addEventListener("resize", onChange);
-  return () => window.removeEventListener("resize", onChange);
+/** ความสูงที่แผงใช้ได้: ของ container ถ้ามี ไม่เช่นนั้นของหน้าต่าง */
+function useAvailableHeight(container: HTMLElement | null | undefined): number {
+  const subscribe = React.useCallback(
+    (onChange: () => void) => {
+      if (container) {
+        const observer = new ResizeObserver(onChange);
+        observer.observe(container);
+        return () => observer.disconnect();
+      }
+      window.addEventListener("resize", onChange);
+      return () => window.removeEventListener("resize", onChange);
+    },
+    [container],
+  );
+  const read = React.useCallback(
+    () => (container ? container.clientHeight || window.innerHeight : window.innerHeight),
+    [container],
+  );
+  return React.useSyncExternalStore(subscribe, read);
 }
-const windowHeight = () => window.innerHeight;
-
-export function MapBottomSheet({ title, children }: { title: string; children: React.ReactNode }) {
-  const height = React.useSyncExternalStore(subscribeResize, windowHeight);
+export function MapBottomSheet({
+  title,
+  children,
+  container,
+}: {
+  title: string;
+  children: React.ReactNode;
+  container?: HTMLElement | null;
+}) {
+  const height = useAvailableHeight(container);
   // จอเตี้ยมากหลายระดับอาจเหลือค่าเดียวกัน จึงตัดตัวซ้ำ (vaul หาระดับจากค่า)
   const snaps = React.useMemo(
     () => [...new Set(LEVELS_PX.map((px) => `${Math.min(px, height)}px`))],
@@ -42,12 +67,16 @@ export function MapBottomSheet({ title, children }: { title: string; children: R
       snapPoints={snaps}
       activeSnapPoint={snaps[idx]}
       setActiveSnapPoint={onSnapChange}
+      container={container}
     >
-      <Drawer.Portal>
+      <Drawer.Portal container={container}>
         <Drawer.Content
           aria-describedby={undefined}
           data-testid="map-bottom-sheet"
-          className="fixed inset-x-0 top-0 z-(--z-sheet) flex h-full max-h-[610px] flex-col rounded-t-2xl bg-card shadow-sheet outline-none"
+          className={cn(
+            container ? "absolute" : "fixed",
+            "inset-x-0 top-0 z-(--z-sheet) flex h-full max-h-[610px] flex-col rounded-t-2xl bg-card shadow-sheet outline-none",
+          )}
         >
           <div className="relative flex h-10 items-center justify-center">
             <Drawer.Handle className="!h-1.5 !w-11 !bg-input" />
