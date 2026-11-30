@@ -64,6 +64,20 @@ function createMap(props: Props) {
     zoomOut: vi.fn(),
     panBy: vi.fn(),
     easeTo: vi.fn(),
+    /** เหตุการณ์ผ่าน map.on/off (เช่น touchstart, contextmenu) แยกจาก props ของ ReactMap */
+    listeners: new Map<string, Set<Handler>>(),
+    center: { lng: 100.5, lat: 13.75 },
+    getCenter: () => map.center,
+    on(name: string, fn: Handler) {
+      if (!map.listeners.has(name)) map.listeners.set(name, new Set());
+      map.listeners.get(name)?.add(fn);
+    },
+    off(name: string, fn: Handler) {
+      map.listeners.get(name)?.delete(fn);
+    },
+    fire(name: string, e: unknown = {}) {
+      act(() => map.listeners.get(name)?.forEach((fn) => fn(e)));
+    },
     emit(name: string, extra: Record<string, unknown> = {}) {
       act(() => (map.props[name] as Handler | undefined)?.({ target: map, ...extra }));
     },

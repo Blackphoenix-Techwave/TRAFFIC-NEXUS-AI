@@ -236,9 +236,22 @@ describe("MapPanel: แผนที่และพื้นหลัง", () => 
     const region = screen.getByRole("region", { name: UI_STRINGS.map.region });
     expect(sheet).toHaveBeenCalledWith(region);
     expect(within(region).getByTestId("sheet-probe")).toHaveAttribute("data-container-role", "region");
-    expect(region).toHaveClass("overflow-hidden");
+    expect(region).toHaveClass("overflow-clip");
     expect(within(screen.getByTestId("attribution-bar")).queryByTestId("sheet-probe")).toBeNull();
     expect(within(screen.getByTestId("map-limits")).queryByTestId("sheet-probe")).toBeNull();
+  });
+  it("overlay ลอยบนขอบบนของกรอบแผนที่ และกดได้", () => {
+    render(<MapPanel overlay={<button type="button">hud</button>} />);
+    const region = screen.getByRole("region", { name: UI_STRINGS.map.region });
+    const box = within(region).getByTestId("map-overlay");
+    expect(box).toHaveClass("pointer-events-auto");
+    expect(within(box).getByRole("button", { name: "hud" })).toBeInTheDocument();
+  });
+  it("hideControls ซ่อนปุ่มซูมและเลื่อน ไม่ส่งก็แสดงตามปกติ", () => {
+    const { rerender } = render(<MapPanel hideControls />);
+    expect(screen.queryByRole("button", { name: UI_STRINGS.map.zoomIn })).toBeNull();
+    rerender(<MapPanel />);
+    expect(screen.getByRole("button", { name: UI_STRINGS.map.zoomIn })).toBeInTheDocument();
   });
   it("ไม่ส่ง sheet ก็แสดงแผนที่ตามปกติ และข้อจำกัดอยู่ใต้ attribution", () => {
     render(<MapPanel />);

@@ -56,6 +56,8 @@ export function App() {
       onViewChange={setView}
       result={trip.state}
       selection={selection}
+      // FE5: หลุดเส้นระหว่างนำทาง ได้ทริปใหม่แล้วโหลดผลแบบเดียวกับหน้า /route
+      onTripRequested={trip.start}
     />
   );
 }

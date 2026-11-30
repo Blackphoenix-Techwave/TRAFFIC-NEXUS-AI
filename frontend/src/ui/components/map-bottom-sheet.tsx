@@ -46,9 +46,18 @@ export function MapBottomSheet({
 }) {
   const height = useAvailableHeight(container);
   // จอเตี้ยมากหลายระดับอาจเหลือค่าเดียวกัน จึงตัดตัวซ้ำ (vaul หาระดับจากค่า)
+  // ในกรอบแผนที่ (container) ระดับกลางสูงไม่เกินครึ่งกรอบ: กรอบเตี้ย (เช่น iPhone ที่เหลือแผนที่ราว 330 px)
+  // ระดับกลาง 330 px จะคลุมแผนที่ทั้งหมด ผู้ใช้และการนำทางต้องยังเห็นแผนที่ครึ่งบน
   const snaps = React.useMemo(
-    () => [...new Set(LEVELS_PX.map((px) => `${Math.min(px, height)}px`))],
-    [height],
+    () => [
+      ...new Set(
+        LEVELS_PX.map((px, i) => {
+          const cap = container && i === 1 ? Math.max(LEVELS_PX[0], Math.floor(height / 2)) : height;
+          return `${Math.min(px, cap)}px`;
+        }),
+      ),
+    ],
+    [height, container],
   );
   // เก็บเป็นลำดับระดับ ไม่ใช่ค่า px: หมุนจอแล้วยังอยู่ระดับเดิม
   const [level, setLevel] = React.useState(1);
