@@ -6,6 +6,7 @@ import threading
 
 from fastapi import APIRouter, BackgroundTasks, Request
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from tn.city import live
 from tn.city.incidents import IncidentStore
@@ -96,3 +97,24 @@ async def post_incident(request: Request, background: BackgroundTasks):
         return error_response(ex.code, ex.message)
     background.add_task(_triage_job, store, model, incident["id"], incident["textTh"])
     return {"incident": incident}
+
+
+@router.post("/search")
+async def post_search(request: Request):
+    """ค้นหาสถานที่ ไม่ log body (ข้อความค้นหาอาจเป็นที่อยู่ผู้ใช้)"""
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001
+        return error_response("BAD_REQUEST", "รูปแบบคำขอไม่ถูกต้อง")
+    if not isinstance(body, dict) or not isinstance(body.get("q"), str):
+        return error_response("BAD_REQUEST", "ต้องระบุคำค้นหา q")
+
+    def work():
+        return city_of(request).search(body["q"])
+    try:
+        places = await run_in_threadpool(work)  # get_city() ครั้งแรกโหลดกราฟ ไม่ควรบล็อก event loop
+    except ModelError as ex:
+        return error_response(ex.code, ex.message)
+    except Exception:  # noqa: BLE001
+        return error_response("INTERNAL", "ระบบขัดข้อง ลองใหม่อีกครั้ง")
+    return {"places": places}
