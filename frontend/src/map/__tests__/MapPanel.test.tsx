@@ -59,7 +59,7 @@ afterEach(() => {
 function expectAttribution(tilesText: string) {
   const bar = screen.getByTestId("attribution-bar");
   expect(within(bar).getByTestId("attr-osm")).toHaveTextContent(ATTRIBUTION_TEXT.osm);
-  expect(within(bar).queryByTestId("attr-itic")).not.toBeInTheDocument();
+  expect(within(bar).getByTestId("attr-itic")).toHaveTextContent(ATTRIBUTION_TEXT.itic);
   expect(within(bar).getAllByTestId("attr-tiles")).toHaveLength(1);
   expect(tiles().textContent).toBe(tilesText);
 }
