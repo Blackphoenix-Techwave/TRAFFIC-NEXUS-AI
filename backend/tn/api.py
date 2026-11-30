@@ -414,6 +414,9 @@ def default_app() -> FastAPI:
     trips = TripStore()
     planner = AIPlanner(city, trips, Distributor(None, model))
     planner.distributor.context = _load_context(city, planner.load_fn)
+    from .monitor import Monitor  # HD6: re-decide and suggest
+
+    Monitor(planner).start()
     return create_app(city=city, model=model, context=planner.distributor.context, planner=planner, trips=trips)
 
 
