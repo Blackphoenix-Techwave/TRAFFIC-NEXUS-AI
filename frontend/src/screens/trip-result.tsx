@@ -36,6 +36,35 @@ function toPanelCandidate(c: Candidate | Route): PolicyCandidate {
 }
 
 /** ข้อความหลักฐาน + ที่มา + "ไม่ยืนยัน" (อายุแสดงในป้ายสถานะข้อมูล) */
+// reasonHidden / summaryHidden มาจาก HD4 (backend/tn/allocator.py) แต่ยังไม่อยู่ในชนิดของ src/api/app.ts
+// จึงอ่านแบบไม่พึ่งชนิด เมื่อ Head เพิ่มชนิดแล้วให้อ่านตรงๆ
+const flag = (o: unknown, key: string) =>
+  typeof o === "object" && o !== null && (o as Record<string, unknown>)[key] === true;
+
+/** ข้อความที่ระบบซ่อนเพราะตัวเลขไม่ผ่านการตรวจ (UX3 ข้อ 7) ต้องบอกผู้ใช้ว่าซ่อน */
+function hiddenNotes(policy: Policy | null): string[] {
+  if (!policy) return [];
+  const notes: string[] = flag(policy, "summaryHidden") ? [S.summaryHidden] : [];
+  for (const c of policy.candidates) {
+    if (flag(c, "reasonHidden")) notes.push(`${S.reasonHiddenPrefix} ${c.id} ${S.reasonHiddenSuffix}`);
+  }
+  return notes;
+}
+
+function HiddenNotice({ notes }: { notes: string[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <Alert variant="warning" role="note" data-testid="hidden-notice">
+      <div className="flex flex-col gap-1">
+        <AlertTitle>{S.hiddenTitle}</AlertTitle>
+        {notes.map((n) => (
+          <AlertDescription key={n}>{n}</AlertDescription>
+        ))}
+      </div>
+    </Alert>
+  );
+}
+
 function evidenceText(e: Evidence): string {
   const parts = [e.textTh, e.source ? `${S.sourcePrefix} ${e.source}` : "", e.unconfirmed ? S.unconfirmed : ""];
   return parts.filter(Boolean).join(" · ");
@@ -121,7 +150,10 @@ function Ready({ trip, policy }: { trip: Trip; policy: Policy | null }) {
   const [selected, setSelected] = useState<string | undefined>(trip.route.id);
   const label = statusLabelOf(trip.labels);
   const asOf = policy?.createdAt ?? trip.createdAt;
-  const reason = trip.reasonTh || policy?.summaryTh || "";
+  // สรุปที่ถูกซ่อนไม่นำมาแสดงแทนเหตุผล
+  const summary = flag(policy, "summaryHidden") ? "" : (policy?.summaryTh ?? "");
+  const reason = trip.reasonTh || summary;
+  const hidden = hiddenNotes(policy);
   return (
     <div className="flex flex-col gap-4">
       {trip.distributed ? (
@@ -149,6 +181,7 @@ function Ready({ trip, policy }: { trip: Trip; policy: Policy | null }) {
           </div>
         </Alert>
       )}
+      <HiddenNotice notes={hidden} />
       <section aria-labelledby="routes-h" className="flex flex-col gap-2">
         <h2 id="routes-h" className="text-h3 font-semibold">
           {S.routesHeading}

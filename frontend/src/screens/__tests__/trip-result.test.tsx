@@ -84,6 +84,34 @@ describe("TripResult (UX3)", () => {
     expect(screen.getByTestId("ai-answer-text")).toHaveTextContent('<img src=x onerror="alert(1)">');
   });
 
+  it("ข้อความที่ระบบซ่อน: บอกว่าซ่อน ทั้งสรุปและเหตุผลรายเส้น และไม่แสดงสรุปที่ถูกซ่อน", () => {
+    const base = makePolicy();
+    const policy = {
+      ...base,
+      summaryTh: "สรุปที่มีตัวเลขผิด 999",
+      summaryHidden: true,
+      candidates: base.candidates.map((c) =>
+        c.id === "r2" ? { ...c, reasonTh: undefined, reasonHidden: true } : c,
+      ),
+    };
+    const trip = makeTrip({ reasonTh: "" });
+    render(<TripResult state={{ status: "ready", trip, policy }} />);
+    const notice = screen.getByTestId("hidden-notice");
+    expect(notice).toHaveTextContent("ระบบซ่อนข้อความบางส่วนของ AI");
+    expect(notice).toHaveTextContent(
+      "สรุปของ AI ถูกซ่อน เพราะมีตัวเลขที่ไม่ตรงกับข้อมูลที่ AI ได้รับ",
+    );
+    expect(notice).toHaveTextContent(
+      "เหตุผลของเส้น r2 ถูกซ่อน เพราะมีตัวเลขที่ไม่ตรงกับข้อมูลที่ AI ได้รับ",
+    );
+    expect(screen.queryByText(/999/)).toBeNull();
+  });
+
+  it("ไม่มีข้อความถูกซ่อน: ไม่แสดงประกาศ", () => {
+    render(<TripResult state={{ status: "ready", trip: makeTrip(), policy: makePolicy() }} />);
+    expect(screen.queryByTestId("hidden-notice")).toBeNull();
+  });
+
   it("ข้อผิดพลาด: ข้อความไทยและปุ่มลองใหม่", async () => {
     const retry = vi.fn();
     const user = userEvent.setup();
