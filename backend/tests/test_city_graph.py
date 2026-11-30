@@ -118,3 +118,114 @@ def test_not_built(tmp_path):
     with pytest.raises(ModelError) as e:
         CityGraph.load(tmp_path / "none")
     assert e.value.code == "MAP_NOT_BUILT"
+
+
+# ---------------------------------------------------------------- ข้อมูลปกครอง (tools/build_city.py)
+
+def _sq(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
+
+
+def _admin_fixture():
+    def rel(level, name, outer=(), sub=(), iso="", label=None):
+        return {"level": level, "name": name, "nameEn": "", "iso": iso, "sub": list(sub), "outer": list(outer),
+                "centre": {"label": label} if label else {}}
+    rels = {
+        1: rel("4", "จังหวัดก", [11], [2], "TH-12"),
+        2: rel("6", "อำเภอลิงก์", [], [], label=102),                    # โยงด้วย subarea มีจุดป้าย
+        3: rel("6", "อำเภอในพื้นที่", [13]),                              # ไม่ลิงก์ ไม่มีป้าย ใช้เส้นขอบ
+        4: rel("8", "ตำบลนอกจังหวัด", [14]),                              # ไม่ลิงก์ และอยู่นอกจังหวัด
+        5: rel("6", "อำเภอไม่มีอะไร"),                                    # ไม่มีทั้งจุดและเส้นขอบ และไม่ลิงก์
+        6: rel("4", "จังหวัดนอกชุด", [15], [], "TH-99"),
+    }
+    xy = {102: (100.2, 13.2)}
+    geom = {11: _sq(100.0, 13.0, 101.0, 14.0), 13: _sq(100.4, 13.4, 100.6, 13.6),
+            14: _sq(105.0, 5.0, 105.2, 5.2), 15: _sq(99.0, 12.0, 99.5, 12.5)}
+    return rels, xy, geom
+
+
+def test_admin_province_subareas_and_containment():
+    from tools.build_city import admin_places
+    rels, xy, geom = _admin_fixture()
+    out, st = admin_places(rels, xy, geom, ["TH-12"])
+    got = {p["name"]: p for p in out}
+    assert set(got) == {"จังหวัดก", "อำเภอลิงก์", "อำเภอในพื้นที่"}
+    assert got["อำเภอลิงก์"]["lonlat"] == [100.2, 13.2]
+    lon, lat = got["อำเภอในพื้นที่"]["lonlat"]
+    assert 100.4 <= lon <= 100.6 and 13.4 <= lat <= 13.6  # จุดจากเส้นขอบอยู่ในอำเภอ
+    assert st["notInRegion"] == 1 and st["missingProvince"] == 0
+
+
+def test_admin_reports_missing_province():
+    from tools.build_city import admin_places
+    rels, xy, geom = _admin_fixture()
+    _, st = admin_places(rels, xy, geom, ["TH-12", "TH-77"])
+    assert st["missingProvince"] == 1
+
+
+def test_assemble_rings_and_interior_point():
+    from tools.build_city import assemble_rings, interior_point, point_in_rings
+    # สี่เหลี่ยมแบ่งเป็น 3 เส้น เรียงสลับทิศ
+    ways = [[(0, 0), (2, 0)], [(2, 2), (2, 0)], [(2, 2), (0, 2), (0, 0)]]
+    rings = assemble_rings(ways)
+    assert len(rings) == 1 and rings[0][0] == rings[0][-1]
+    assert point_in_rings((1, 1), rings) and not point_in_rings((3, 1), rings)
+    # รูปตัว L ที่จุดกึ่งกลางกรอบตกนอกพื้นที่ ต้องได้จุดข้างในอยู่ดี
+    ell = [[(0, 0), (4, 0), (4, 1), (1, 1), (1, 4), (0, 4), (0, 0)]]
+    ip = interior_point(assemble_rings(ell))
+    assert point_in_rings(ip, assemble_rings(ell))
+
+
+def test_admin_merge_drops_same_name_nearby_only():
+    from tools.build_city import merge_admin
+    admin = [{"id": "r1", "name": "แขวงบางรัก", "nameEn": None, "aliases": [], "kind": "subdistrict", "lonlat": [100.5, 13.7]}]
+    near = {"id": "n1", "name": "บางรัก", "nameEn": None, "aliases": [], "kind": "subdistrict", "lonlat": [100.501, 13.701]}
+    far = dict(near, id="n2", lonlat=[100.9, 13.9])
+    other = dict(near, id="n3", kind="area")
+    ids = {p["id"] for p in merge_admin([near, far, other], admin)}
+    assert ids == {"r1", "n2", "n3"}
+
+
+def test_admin_kind_by_prefix_and_level():
+    from tools.build_city import _admin_kind
+    assert _admin_kind("6", "อำเภอข") == "district" and _admin_kind("6", "เขตบางรัก") == "district"
+    assert _admin_kind("8", "ตำบลค") == "subdistrict" and _admin_kind("9", "แขวงง") == "subdistrict"
+    assert _admin_kind("8", "ท้ายดง") == "subdistrict"      # ไม่มีคำนำหน้า แต่ระดับ 8 ภาษาไทย
+    assert _admin_kind("8", "ສີມມະໂນ") is None              # ไม่ใช่อักษรไทย
+    assert _admin_kind("6", "วัฒนา") == "district"           # ระดับ 6 อักษรไทยไม่มีคำนำหน้า
+    assert _admin_kind("6", "ເມືອງບໍ່ແຕນ") is None
+
+
+def _thai_fixture():
+    nm = lambda th, en: {"th": th, "en": en}
+    provinces = [{"id": 1, "name": nm("ก", "Ko")}]
+    districts = [{"id": 11, "province_id": 1, "name": nm("ข", "Kho"), "prefix": nm("อำเภอ", "Amphoe")},
+                 {"id": 12, "province_id": 1, "name": nm("ไม่มีที่ไหน", "Nowhere"), "prefix": nm("อำเภอ", "Amphoe")}]
+    sub = lambda i, d, name, lat, lon: {"id": i, "district_id": d, "name": nm(name, name), "prefix": nm("ตำบล", "Tambon"),
+                                        "lat": lat, "long": lon}
+    subs = [sub(1101, 11, "ค", 13.0, 100.0), sub(1102, 11, "ค", 13.5, 100.5),  # ชื่อซ้ำในอำเภอเดียวกัน
+            sub(1103, 11, "ง", None, None),                                  # ไม่มีพิกัดในชุดข้อมูล แต่ OSM มี
+            sub(1104, 11, "จ", None, None),                                  # ไม่มีพิกัดจากที่ไหนเลย
+            sub(1201, 12, "ฉ", None, None)]
+    osm = [{"id": "r1", "name": "ตำบลค", "kind": "subdistrict", "lonlat": [100.01, 13.01]},
+           {"id": "r2", "name": "ตำบลง", "kind": "subdistrict", "lonlat": [100.2, 13.2]},
+           {"id": "r3", "name": "อำเภอข", "kind": "district", "lonlat": [100.1, 13.1]},
+           {"id": "r4", "name": "จังหวัดก", "kind": "province", "lonlat": [100.3, 13.3]},
+           {"id": "r5", "name": "ตำบลนอกชุดข้อมูล", "kind": "subdistrict", "lonlat": [100.4, 13.4]}]
+    return provinces, districts, subs, osm
+
+
+def test_thai_admin_uses_dataset_list_and_never_guesses():
+    from tools.build_city import thai_admin_places
+    out, st = thai_admin_places(*_thai_fixture())
+    got = {p["id"]: p for p in out}
+    assert got["th-p1"]["name"] == "จังหวัดก" and got["th-p1"]["lonlat"] == [100.3, 13.3]
+    assert got["th-d11"]["lonlat"] == [100.1, 13.1] and got["th-d11"]["nameEn"] == "Amphoe Kho"
+    assert got["th-s1101"]["lonlat"] == [100.01, 13.01]       # จับคู่กับ OSM ที่ใกล้สุด
+    assert got["th-s1102"]["lonlat"] == [100.5, 13.5]         # คู่ OSM ถูกใช้แล้ว ใช้พิกัดของชุดข้อมูล
+    assert got["th-s1103"]["lonlat"] == [100.2, 13.2]         # ไม่มี lat/long ใช้ OSM ที่ชื่อตรงในอำเภอเดียวกัน
+    assert "th-s1104" not in got and "th-s1201" not in got    # ไม่มีพิกัดจากที่ไหนเลย ข้าม
+    assert "th-d12" not in got                                # อำเภอที่ไม่มีตำบลมีพิกัดและไม่มี OSM ก็ข้าม
+    assert st["noPoint"] == 3 and st["osmUnmatched"] == 1
+    assert got["th-s1101"]["aliases"] == ["ค"]
+    assert len({p["id"] for p in out}) == len(out)
