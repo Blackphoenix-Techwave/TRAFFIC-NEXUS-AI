@@ -65,6 +65,7 @@ Config    = {ai: {configured, model}, serviceArea: [minLon, minLat, maxLon, maxL
 - รหัสที่หน้าเว็บต้องรองรับ: `BAD_REQUEST` (400), `OUT_OF_AREA` (400), `NOT_FOUND` (404), `STALE` (409),
   `RATE_LIMITED` (429), `PIN_REQUIRED` / `PIN_INVALID` (401), `AI_UNAVAILABLE` (503), `INTERNAL` (500)
 - คำขอที่มีพิกัดใช้ POST เท่านั้น (ไม่ให้พิกัดไปอยู่ใน URL หรือ log)
+- endpoint ของเจ้าหน้าที่ (`/distribution*`, `/testload`) รับ PIN ทาง header `x-operator-pin` เมื่อ `operatorPinRequired`
 - `trace[].step` ตามลำดับ: `context` (รวมข้อมูล) → `ai` (ถาม AI) → `bounds` (บังคับกรอบ) → `assign` (จัดเส้น)
 
 ## Interface ภายใน backend (ใช้ทำงานคู่ขนาน)

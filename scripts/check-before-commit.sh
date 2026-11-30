@@ -25,7 +25,9 @@ report "ไฟล์ค่าลับ (.env)" "$(echo "$files" | grep -E '(^|/)
 report "ข้อมูลเฉพาะเครื่อง (data/city, _local)" "$(echo "$files" | grep -E '^(data/city/|_local/)')"
 report "dependency หรือผลลัพธ์ build" "$(echo "$files" | grep -E '(^|/)(node_modules|\.venv|dist|__pycache__)/')"
 report "ข้อมูลตัวอย่างที่แต่งขึ้น" "$(echo "$files" | grep -E '(^|/)(mock\.tsx?|mock-data\.json|public-mock/|mocks/)|^frontend/src/ui/dev/')"
-report "การตั้งค่าเครื่องมือ AI ส่วนตัว" "$(echo "$files" | grep -E '(^|/)(\.claude|\.kiro)/|(^|/)CLAUDE\.md$')"
+# .kiro/steering/ is shared project guidance (no secrets, still covered by the key scan below).
+# Everything else under .kiro/ (settings with MCP tokens, hooks that run commands) and .claude/ stays personal.
+report "การตั้งค่าเครื่องมือ AI ส่วนตัว" "$(echo "$files" | grep -E '(^|/)(\.claude|\.kiro)/|(^|/)CLAUDE\.md$' | grep -vE '^\.kiro/steering/[^/]+\.md$')"
 
 big=""
 while IFS= read -r f; do

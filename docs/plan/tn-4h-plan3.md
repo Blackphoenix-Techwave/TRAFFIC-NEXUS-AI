@@ -73,7 +73,7 @@ AI ตัดสินระดับ**ช่วงเส้นทาง** (ต�
 
 #### HD2 โครง API: trips และ jobs
 
-- **แก้ได้:** `backend/tn/__init__.py`, `backend/tn/api.py`, `backend/tn/jobs.py`, `backend/tn/trips.py`, `backend/run.sh`, `backend/.env.example`, `backend/tests/test_api*.py`, `frontend/src/api/app.ts`
+- **แก้ได้:** `backend/tn/__init__.py`, `backend/tn/api.py`, `backend/tn/jobs.py`, `backend/tn/trips.py`, `backend/run.sh`, `backend/Dockerfile`, `backend/.dockerignore`, `docker-compose.yml`, `backend/.env.example`, `backend/tests/test_api*.py`, `frontend/src/api/app.ts`
 - สร้าง FastAPI app ตาม docs/contract/API.md
 - include router ของ tn.city.routes และ tn.triage ถ้ามีไฟล์
 - เขียน type และ client ฝั่งเว็บใน frontend/src/api/app.ts ให้ตรงสัญญา
