@@ -12,9 +12,10 @@ import { Button } from "@/ui/primitives/button";
 import { NavLink } from "./nav-link";
 import { SCREEN_STRINGS } from "./strings";
 import { requestTrip, tripErrorMessage } from "./trip-api";
-import { saveTripId } from "./trip-session";
+import { TripResult } from "./trip-result";
 import type { Place, TripEndpoints, TripRequestResult } from "./trip-types";
 import { usePlaceSearch } from "./use-place-search";
+import { useTripResult } from "./use-trip-result";
 
 const S = SCREEN_STRINGS.trip;
 export const ROUTE_PATH = "/route";
@@ -37,8 +38,8 @@ export function RouteScreen({ value, onChange, onRequested }: RouteScreenProps) 
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState<TripRequestResult | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const tripResult = useTripResult();
   useEffect(() => () => abort.current?.abort(), []);
 
   // ช่องจุดเริ่มต้นแสดงชื่อที่เลือกไว้ ถ้ายังไม่เลือกแสดงข้อความที่กำลังพิมพ์
@@ -47,7 +48,6 @@ export function RouteScreen({ value, onChange, onRequested }: RouteScreenProps) 
 
   const change = (next: TripEndpoints) => {
     setError(null);
-    setResult(null);
     onChange(next);
   };
 
@@ -93,9 +93,8 @@ export function RouteScreen({ value, onChange, onRequested }: RouteScreenProps) 
     setError(null);
     try {
       const r = await requestTrip(from.lonlat, to.lonlat, controller.signal);
-      // เก็บเฉพาะ tripId ไม่เก็บพิกัด
-      if (r.kind === "trip") saveTripId(r.tripId);
-      setResult(r);
+      // ผลการจัดเส้น (UX3): รอ job แล้วโหลดทริป เก็บเฉพาะ tripId ไม่เก็บพิกัด
+      tripResult.start(r);
       onRequested?.(r);
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return;
@@ -152,11 +151,6 @@ export function RouteScreen({ value, onChange, onRequested }: RouteScreenProps) 
           </ul>
         ) : null}
         {error ? <ErrorText>{error}</ErrorText> : null}
-        {result ? (
-          <p role="status" className="text-body-sm font-medium text-free-text">
-            {result.kind === "trip" ? S.submittedTrip : S.submittedJob}
-          </p>
-        ) : null}
         <Button
           type="submit"
           disabled={!value.from || !value.to}
@@ -165,6 +159,7 @@ export function RouteScreen({ value, onChange, onRequested }: RouteScreenProps) 
         >
           {S.submit}
         </Button>
+        <TripResult state={tripResult.state} />
       </form>
     </PageLayout>
   );
