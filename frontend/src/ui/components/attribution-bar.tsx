@@ -26,10 +26,41 @@ function fromCatalogue(entries: Attribution[]): Shown[] {
   }));
 }
 
+export interface AttributionBarProps {
+  /** รายการจาก API ที่ผู้เรียกโหลดเอง (null = ยังไม่ได้) ไม่ส่ง = คอมโพเนนต์โหลดเองตามเดิม */
+  entries?: Attribution[] | null;
+  /** ข้อความของรายการ `tiles` ตามแหล่งไทล์ที่ใช้จริง แทนข้อความเดิมของรายการนั้น */
+  tilesText?: string;
+}
+
+function withTiles(items: Shown[], tilesText?: string): Shown[] {
+  if (tilesText === undefined) return items;
+  return [
+    ...items.filter((i) => i.source !== "tiles"),
+    { source: "tiles", text: tilesText, url: null },
+  ];
+}
+
 // แสดงตลอดเวลา ซ่อนหรือพับไม่ได้ (NFR6.3); ไม่มีสถานะ "ว่าง"
-export function AttributionBar() {
+export function AttributionBar({ entries, tilesText }: AttributionBarProps = {}) {
+  return entries === undefined ? (
+    <LoadingBar tilesText={tilesText} />
+  ) : (
+    <Bar catalogue={entries} tilesText={tilesText} />
+  );
+}
+
+// แยกคอมโพเนนต์เพื่อให้เรียก useAttribution เฉพาะเมื่อผู้เรียกไม่ได้ส่ง entries
+function LoadingBar({ tilesText }: Pick<AttributionBarProps, "tilesText">) {
   const catalogue = useAttribution();
-  const items = catalogue && catalogue.length > 0 ? fromCatalogue(catalogue) : FALLBACK;
+  return <Bar catalogue={catalogue} tilesText={tilesText} />;
+}
+
+function Bar({ catalogue, tilesText }: { catalogue: Attribution[] | null; tilesText?: string }) {
+  const items = withTiles(
+    catalogue && catalogue.length > 0 ? fromCatalogue(catalogue) : FALLBACK,
+    tilesText,
+  );
   return (
     <footer
       data-testid="attribution-bar"

@@ -9,6 +9,8 @@ export interface MapControlsProps {
   onZoom: (direction: 1 | -1) => void;
   onPan: (direction: MapPanDirection) => void;
   onLocate: () => void;
+  /** แผนที่เตี้ย (จอแคบที่มีแผงล่าง): วางกลุ่มซูมและกลุ่มเลื่อนเคียงกันแทนการเรียงลง */
+  compact?: boolean;
 }
 
 const PAN: Array<{ dir: MapPanDirection; glyph: string; label: string; cell: string }> = [
@@ -22,9 +24,9 @@ const PAN: Array<{ dir: MapPanDirection; glyph: string; label: string; cell: str
  * ปุ่มซูมและเลื่อนแผนที่ (+ − ◎ และ ▲▼◀▶): เป็นทางเลือกแทนการลาก (WCAG 2.5.7)
  * ไม่รับและไม่เก็บพิกัด: onLocate แจ้งเพียงว่าผู้ใช้ขอกลับตำแหน่งตนเอง ผู้เรียกเป็นคนตัดสินใจเอง
  */
-export function MapControls({ onZoom, onPan, onLocate }: MapControlsProps) {
+export function MapControls({ onZoom, onPan, onLocate, compact = false }: MapControlsProps) {
   return (
-    <div className="flex flex-col items-end gap-3">
+    <div className={compact ? "flex items-end gap-3" : "flex flex-col items-end gap-3"}>
       <div role="group" aria-label={M.controlsGroup} className="flex flex-col gap-2">
         <Button
           type="button"

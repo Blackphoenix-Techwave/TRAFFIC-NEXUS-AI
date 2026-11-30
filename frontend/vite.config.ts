@@ -1,0 +1,52 @@
+/// <reference types="vitest/config" />
+import path from "node:path";
+
+import tailwindcss from "@tailwindcss/vite";
+import basicSsl from "@vitejs/plugin-basic-ssl";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+// ผู้ให้ไทล์แผนที่ได้ Referer เฉพาะต้นทางเมื่อข้ามโดเมน
+const headers = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Frame-Options": "DENY",
+};
+const proxy = { "/api": { target: "http://127.0.0.1:8765", changeOrigin: false } };
+
+export default defineConfig(({ mode }) => {
+  // mode "phone": HTTPS ใบรับรองเอง และเปิดในวง LAN เพื่อให้มือถือขอตำแหน่งได้
+  const phone = mode === "phone";
+  if (phone) {
+    console.warn(
+      "\n[dev:phone] คำเตือน: ทุกคนในวง WiFi เดียวกันเข้าแอปและเรียก /api ผ่านเครื่องนี้ได้ ปิดเมื่อใช้เสร็จ\n",
+    );
+  }
+  return {
+    plugins: [react(), tailwindcss(), ...(phone ? [basicSsl()] : [])],
+    resolve: { alias: { "@": path.resolve(__dirname, "src") } },
+    publicDir: false,
+    server: {
+      host: phone ? "0.0.0.0" : "127.0.0.1",
+      port: 5199,
+      strictPort: true,
+      headers,
+      proxy,
+    },
+    preview: { host: "127.0.0.1", port: 4199, strictPort: true, headers, proxy },
+    build: {
+      // Tailwind v4 ต้องการ @property, color-mix() และ cascade layers
+      target: ["chrome111", "edge111", "safari16.4", "firefox128"],
+    },
+    test: {
+      environment: "jsdom",
+      globals: true,
+      include: ["src/**/*.test.{ts,tsx}"],
+      // เทสต์ในคลัง ui ยังขาด test helper
+      exclude: ["**/node_modules/**", "src/ui/**"],
+      setupFiles: ["src/map/__tests__/setup.ts"],
+      passWithNoTests: true,
+      css: false,
+    },
+  };
+});
