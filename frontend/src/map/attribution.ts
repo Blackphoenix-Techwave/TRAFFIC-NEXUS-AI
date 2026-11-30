@@ -1,6 +1,7 @@
-// แหล่งข้อมูลที่แผนที่ใช้จริง (OSM พื้นหลังและถนน, iTIC หมุดเหตุ) (ไม่รวมรายการ `tiles` ซึ่ง MapPanel ส่งแยกตามแหล่งพื้นหลัง)
+// แหล่งข้อมูลที่แผนที่ใช้จริง (OSM พื้นหลังและถนน, iTIC หมุดเหตุ, Open-Meteo อากาศ) (ไม่รวมรายการ `tiles` ซึ่ง MapPanel ส่งแยกตามแหล่งพื้นหลัง)
 import type { Attribution } from "@/api/types";
 import { ATTRIBUTION_TEXT } from "@/strings";
+import { MAP_TEXT } from "./strings";
 
 const MAP_SOURCES: Attribution[] = [
   {
@@ -15,6 +16,13 @@ const MAP_SOURCES: Attribution[] = [
     text: ATTRIBUTION_TEXT.itic,
     licence: "CC-BY 4.0",
     url: "https://iticfoundation.org/",
+    required_display: true,
+  },
+  {
+    source: "open-meteo",
+    text: MAP_TEXT.openMeteo,
+    licence: "CC-BY 4.0",
+    url: "https://open-meteo.com/",
     required_display: true,
   },
 ];

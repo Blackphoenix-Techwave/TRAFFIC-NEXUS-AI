@@ -37,10 +37,15 @@ export function UserScreen({ desktop, view, onViewChange }: Props) {
       search={switcher}
       tabBar={<TabBar pathname="/" linkComponent={NavLink} />}
     >
-      <MapPanel className="h-full" />
-      <MapBottomSheet title={S.sheetTitle}>
-        <p className="px-4 text-body-sm text-muted-foreground">{S.sheetEmpty}</p>
-      </MapBottomSheet>
+      {/* แผงอยู่ในกรอบแผนที่ ไม่ทับแถบ attribution ข้อจำกัดของข้อมูล และ TabBar */}
+      <MapPanel
+        className="h-full"
+        sheet={(container) => (
+          <MapBottomSheet title={S.sheetTitle} container={container}>
+            <p className="px-4 text-body-sm text-muted-foreground">{S.sheetEmpty}</p>
+          </MapBottomSheet>
+        )}
+      />
     </MapLayout>
   );
 }

@@ -12,6 +12,7 @@ import { Button } from "@/ui/primitives/button";
 import { UI_STRINGS } from "@/ui/strings.th";
 
 import { attributionEntries } from "./attribution";
+import { MapLimits } from "./MapLimits";
 import { createMapHostFilter, registerBlockedProtocol } from "./host-filter";
 import { MAP_TEXT } from "./strings";
 import { useBasemap } from "./useBasemap";
@@ -27,6 +28,11 @@ export interface MapPanelProps {
    * เรียกเฉพาะตอนแผนที่เปลี่ยน การเปลี่ยนตัวฟังก์ชันไม่ทำให้เรียกซ้ำ จึงต้องส่งตั้งแต่ render แรก
    */
   onHandle?: (map: MapRef | null) => void;
+  /**
+   * แผงที่ต้องอยู่ในกรอบแผนที่เท่านั้น (เช่น `MapBottomSheet`) ได้ element ของกรอบเมื่อพร้อม
+   * แผงในกรอบนี้ไม่ทับแถบ attribution ข้อจำกัดของข้อมูล และเมนูล่างที่อยู่นอกกรอบ
+   */
+  sheet?: (container: HTMLElement) => ReactNode;
 }
 
 /** มุมมองเริ่มต้น: กลางกรุงเทพฯ */
@@ -47,7 +53,8 @@ registerBlockedProtocol(maplibregl);
  * แผนที่พื้นหลังพร้อมปุ่มควบคุมและ attribution สร้างแผนที่ครั้งเดียว สลับพื้นหลังด้วยการเปลี่ยน style
  * ความสูงมาจากผู้เรียก (`className`) ตัวแผงยืดเต็มความกว้าง
  */
-export function MapPanel({ className, children, onHandle }: MapPanelProps) {
+export function MapPanel({ className, children, onHandle, sheet }: MapPanelProps) {
+  const [region, setRegion] = useState<HTMLDivElement | null>(null);
   const basemap = useBasemap();
   const catalogue = useAttribution();
   const { me, status, locate } = useMyLocation();
@@ -82,7 +89,12 @@ export function MapPanel({ className, children, onHandle }: MapPanelProps) {
       data-basemap={basemap.state}
       className={cn("flex min-h-0 w-full flex-col", className)}
     >
-      <div role="region" aria-label={UI_STRINGS.map.region} className="relative min-h-40 flex-1">
+      <div
+        ref={setRegion}
+        role="region"
+        aria-label={UI_STRINGS.map.region}
+        className="relative min-h-40 flex-1 overflow-hidden"
+      >
         {/* ล้อม children ด้วย: ชั้นของผู้เรียกที่พังต้องไม่ทำให้ attribution และทั้งหน้าหายไป */}
         <div className="absolute inset-0 bg-map-land">
           <UiErrorBoundary component="MapPanel" code={UI_ERROR_CODES.map}>
@@ -144,8 +156,10 @@ export function MapPanel({ className, children, onHandle }: MapPanelProps) {
             onLocate={() => void goToMe()}
           />
         </div>
+        {sheet && region ? sheet(region) : null}
       </div>
       <AttributionBar entries={attributionEntries(catalogue)} tilesText={basemap.tilesText} />
+      <MapLimits />
     </div>
   );
 }

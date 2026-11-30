@@ -9,7 +9,7 @@ import { ATTRIBUTION_TEXT } from "@/strings";
 import { UI_STRINGS } from "@/ui/strings.th";
 
 import { MapPanel } from "..";
-import { MAP_TEXT } from "../strings";
+import { LIMITS_TEXT, MAP_TEXT } from "../strings";
 import { BLANK_MAP_STYLE, FALLBACK_STYLE, PRIMARY_STYLE, THAI_NAME } from "../styles";
 import { fakeMaps, primaryStyle, theMap } from "./fake-map";
 import {
@@ -60,6 +60,10 @@ function expectAttribution(tilesText: string) {
   const bar = screen.getByTestId("attribution-bar");
   expect(within(bar).getByTestId("attr-osm")).toHaveTextContent(ATTRIBUTION_TEXT.osm);
   expect(within(bar).getByTestId("attr-itic")).toHaveTextContent(ATTRIBUTION_TEXT.itic);
+  expect(within(bar).getByTestId("attr-open-meteo")).toHaveTextContent(MAP_TEXT.openMeteo);
+  // ข้อจำกัดของข้อมูลแสดงตลอดคู่กับ attribution
+  const limits = screen.getByTestId("map-limits");
+  for (const text of LIMITS_TEXT.items) expect(limits).toHaveTextContent(text);
   expect(within(bar).getAllByTestId("attr-tiles")).toHaveLength(1);
   expect(tiles().textContent).toBe(tilesText);
 }
@@ -222,6 +226,26 @@ describe("MapPanel: แผนที่และพื้นหลัง", () => 
     expect(tiles().textContent).toBe(MAP_TEXT.tiles.primary);
   });
 
+  it("แผงที่ส่งผ่าน sheet อยู่ในกรอบแผนที่ ไม่อยู่ในแถบ attribution หรือข้อจำกัด", () => {
+    const sheet = vi.fn((container: HTMLElement) => (
+      <p data-testid="sheet-probe" data-container-role={container.getAttribute("role")}>
+        แผง
+      </p>
+    ));
+    render(<MapPanel sheet={sheet} />);
+    const region = screen.getByRole("region", { name: UI_STRINGS.map.region });
+    expect(sheet).toHaveBeenCalledWith(region);
+    expect(within(region).getByTestId("sheet-probe")).toHaveAttribute("data-container-role", "region");
+    expect(region).toHaveClass("overflow-hidden");
+    expect(within(screen.getByTestId("attribution-bar")).queryByTestId("sheet-probe")).toBeNull();
+    expect(within(screen.getByTestId("map-limits")).queryByTestId("sheet-probe")).toBeNull();
+  });
+  it("ไม่ส่ง sheet ก็แสดงแผนที่ตามปกติ และข้อจำกัดอยู่ใต้ attribution", () => {
+    render(<MapPanel />);
+    const bar = screen.getByTestId("attribution-bar");
+    const limits = screen.getByTestId("map-limits");
+    expect(bar.compareDocumentPosition(limits) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
   it("ปุ่มซูมและเลื่อนสั่งแผนที่", async () => {
     const user = userEvent.setup();
     render(<MapPanel />);
