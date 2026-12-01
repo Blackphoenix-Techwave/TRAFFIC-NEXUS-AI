@@ -5,7 +5,7 @@ import { ModeSegment } from "@/ui/components/selectors";
 import { ErrorText } from "@/ui/components/display-parts";
 import { Button } from "@/ui/primitives/button";
 import { CenterMark } from "../incidents/CenterMark";
-import { pickCenter, usePickPoint } from "../incidents/pick-point";
+import { pickAt, pickCenter, usePickPoint } from "../incidents/pick-point";
 import { MapPanel } from "../MapPanel";
 import type { LonLat } from "../routes/types";
 import { ENDPOINT_TEXT, INCIDENT_TEXT } from "../strings";
@@ -72,7 +72,12 @@ export function EndpointPicker({ from, to, onPick, initialTarget, className }: E
         ]}
       />
       <p className="text-caption text-subtle-foreground">{ENDPOINT_TEXT.hint[target]}</p>
-      <MapPanel className="min-h-[28rem] overflow-hidden rounded-lg border" onHandle={setMap}>
+      {/* ปุ่มตำแหน่งของฉันบนแผนที่ = ปักจุดที่กำลังเลือกไว้ที่ตำแหน่งปัจจุบัน */}
+      <MapPanel
+        className="min-h-[28rem] overflow-hidden rounded-lg border"
+        onHandle={setMap}
+        onLocated={(p) => pickAt(p, handlers)}
+      >
         <EndpointMarker point={from} kind="from" />
         <EndpointMarker point={to} kind="to" />
         <CenterMark />

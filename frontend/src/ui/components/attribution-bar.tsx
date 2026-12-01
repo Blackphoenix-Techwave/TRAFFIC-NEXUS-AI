@@ -65,19 +65,21 @@ function Bar({ catalogue, tilesText }: { catalogue: Attribution[] | null; tilesT
     <footer
       data-testid="attribution-bar"
       aria-label={UI_STRINGS.attribution.label}
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border bg-card px-4 py-1 text-micro text-foreground"
+      // ข้อความต่อกันเป็นย่อหน้าเดียวและตัดบรรทัดกลางรายการได้: บนมือถือเหลือ 2 บรรทัดแทน 4 แผนที่จึงไม่ถูกเบียด
+      // ลิงก์เป็น inline ในข้อความ (ข้อยกเว้นขนาดเป้าแตะของ WCAG 2.5.8 สำหรับลิงก์ในประโยค)
+      className="border-t border-border bg-card px-4 py-1 text-micro leading-5 text-foreground"
     >
       {items.map((item, index) => (
         <span key={item.source}>
           {index > 0 && (
-            <span className="mr-2 text-subtle-foreground" aria-hidden="true">
+            <span className="mx-1.5 text-subtle-foreground" aria-hidden="true">
               |
             </span>
           )}
           <span data-testid={`attr-${item.source}`}>
             {item.url ? (
               <a
-                className="inline-flex min-h-6 items-center underline"
+                className="underline"
                 href={item.url}
                 target="_blank"
                 rel="noopener noreferrer"

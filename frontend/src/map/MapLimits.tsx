@@ -9,10 +9,18 @@ export function MapLimits() {
       role="note"
       aria-label={LIMITS_TEXT.label}
       data-testid="map-limits"
-      className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-border bg-card px-4 py-1 text-micro font-medium text-foreground"
+      // มือถือ: เว้นขอบล่างให้ปุ่มแจ้งเหตุตรงกลางของ TabBar ที่ยกขึ้นมา 16 px ไม่ทับข้อความ (desktop ไม่มี TabBar)
+      className="border-t border-border bg-card px-4 pt-1 pb-5 text-micro font-medium text-foreground lg:pb-1"
     >
-      {LIMITS_TEXT.items.map((text) => (
-        <span key={text}>{text}</span>
+      {LIMITS_TEXT.items.map((text, i) => (
+        <span key={text}>
+          {i > 0 ? (
+            <span aria-hidden="true" className="mx-1.5 text-subtle-foreground">
+              ·
+            </span>
+          ) : null}
+          {text}
+        </span>
       ))}
     </div>
   );

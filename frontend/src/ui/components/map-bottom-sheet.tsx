@@ -87,6 +87,14 @@ export function MapBottomSheet({
             "inset-x-0 top-0 z-(--z-sheet) flex h-full max-h-[610px] flex-col rounded-t-2xl bg-card shadow-sheet outline-none",
           )}
         >
+          {/* แผงไม่ใช่ modal: Tab ต้องออกไปที่แผนที่และเมนูล่างได้ FocusScope (loop) ของ Radix วนโฟกัสกลับต้นแผง
+              จึงหยุด Tab ไม่ให้ถึงตัววน ให้เบราว์เซอร์เลื่อนโฟกัสตามลำดับหน้าเอง (WCAG 2.1.2) */}
+          <div
+            className="contents"
+            onKeyDown={(e) => {
+              if (e.key === "Tab") e.stopPropagation();
+            }}
+          >
           <div className="relative flex h-10 items-center justify-center">
             <Drawer.Handle className="!h-1.5 !w-11 !bg-input" />
             <button
@@ -112,6 +120,7 @@ export function MapBottomSheet({
             )}
           >
             {children}
+          </div>
           </div>
         </Drawer.Content>
       </Drawer.Portal>

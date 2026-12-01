@@ -10,7 +10,7 @@ export type { CandidateId, PolicyCandidate, RouteGeometry } from "./routes/types
 export { IncidentPins, pinLabel } from "./incidents/IncidentPins";
 export type { IncidentPinsProps } from "./incidents/IncidentPins";
 export { PickedPoint } from "./incidents/PickedPoint";
-export { inServiceArea, pickCenter, usePickPoint } from "./incidents/pick-point";
+export { inServiceArea, pickAt, pickCenter, usePickPoint } from "./incidents/pick-point";
 export { CenterMark } from "./incidents/CenterMark";
 export type { PickPointHandlers } from "./incidents/pick-point";
 export { fromApiIncident, fromApiIncidents } from "./incidents/types";
