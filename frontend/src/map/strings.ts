@@ -1,9 +1,9 @@
 // ข้อความของแผนที่ (คอมโพเนนต์ใน ui/ มีข้อความของตัวเองใน ui/strings.th.ts)
 export const MAP_TEXT = {
   // ข้อความ attribution ของ Open-Meteo (src/strings.ts ยังไม่มี และงานแผนที่แก้ไฟล์นั้นไม่ได้)
-  openMeteo: "ข้อมูลอากาศ: Open-Meteo (CC-BY 4.0)",
+  openMeteo: "อากาศ: Open-Meteo (CC-BY 4.0)",
   tiles: {
-    primary: "OpenFreeMap © OpenMapTiles ข้อมูลจาก OpenStreetMap",
+    primary: "ไทล์: OpenFreeMap © OpenMapTiles",
     fallback: "ไทล์แผนที่: © OpenStreetMap contributors",
     none: "ไม่ได้แสดงไทล์แผนที่",
   },
@@ -69,8 +69,8 @@ export const ENDPOINT_TEXT = {
 export const LIMITS_TEXT = {
   label: "ข้อจำกัดของข้อมูล",
   items: [
-    "ไม่มีความเร็วจราจรสดทั้งเมือง",
-    "นับเฉพาะทริปที่ขอผ่านแอปนี้",
+    "ไม่มีความเร็วจราจรสด",
+    "นับเฉพาะทริปในแอป",
     "ห้ามใช้ขณะขับรถ",
   ],
 } as const;
@@ -97,4 +97,13 @@ export const NAV_TEXT = {
     inaccurate: "ตำแหน่งยังไม่แม่นยำ (คลาดเคลื่อนเกิน 50 ม.) ยังไม่ใช้ตัดสินว่าออกนอกเส้นทาง",
     outOfArea: "คุณอยู่นอกพื้นที่บริการ (กรุงเทพฯ และปริมณฑล) ยังไม่ขอเส้นทางใหม่",
   },
+} as const;
+// attribution แบบย่อบนมือถือ (อยู่ในกรอบแผนที่แทนแถบใต้แผนที่)
+export const COMPACT_ATTR_TEXT = {
+  short: { osm: "© OpenStreetMap", itic: "iTIC", "open-meteo": "Open-Meteo" } as Record<string, string>,
+  openFreeMap: "OpenFreeMap",
+  /** ข้อจำกัดหลักที่เห็นตลอด ข้อความเต็มอยู่ใน ⓘ */
+  limitShort: "ไม่ใช่ข้อมูลจราจรสด · ห้ามใช้ขณะขับรถ",
+  open: "ดูแหล่งที่มาของข้อมูลและข้อจำกัด",
+  close: "ซ่อนแหล่งที่มาของข้อมูลและข้อจำกัด",
 } as const;

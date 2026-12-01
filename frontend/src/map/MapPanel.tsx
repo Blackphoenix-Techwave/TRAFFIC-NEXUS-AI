@@ -12,6 +12,7 @@ import { Button } from "@/ui/primitives/button";
 import { UI_STRINGS } from "@/ui/strings.th";
 
 import { attributionEntries } from "./attribution";
+import { CompactAttribution } from "./CompactAttribution";
 import { MapLimits } from "./MapLimits";
 import { createMapHostFilter, registerBlockedProtocol } from "./host-filter";
 import { MAP_TEXT } from "./strings";
@@ -36,10 +37,15 @@ export interface MapPanelProps {
   /** แผงที่ลอยบนขอบบนของแผนที่ เช่น HUD นำทาง (FE5) อยู่เหนือข้อความสถานะของแผนที่ */
   overlay?: ReactNode;
   /**
-   * ซ่อนปุ่มซูมและเลื่อนแผนที่ ใช้ระหว่างนำทางบนจอเล็กที่ปุ่มบังลูกศรของผู้ใช้ (กล้องตามผู้ใช้อยู่แล้ว
-   * และ HUD มีปุ่มกลับมาตาม) ไม่ส่ง = แสดงตามปกติ
+   * ซ่อนปุ่มซูมและเลื่อนแผนที่บน desktop ด้วย (บนมือถือไม่แสดงอยู่แล้ว) ใช้ระหว่างนำทาง
+   * ที่กล้องตามผู้ใช้และ HUD มีปุ่มกลับมาตาม ไม่ส่ง = แสดงตามปกติบน desktop
    */
   hideControls?: boolean;
+  /**
+   * ได้ตำแหน่งของผู้ใช้ [lon, lat] หลังกดปุ่มตำแหน่งของฉันสำเร็จ หน้าที่เลือกจุดใช้ปักหมุดที่ตำแหน่งนั้น
+   * อยู่ในหน่วยความจำเท่านั้น ห้าม log
+   */
+  onLocated?: (point: [number, number]) => void;
 }
 
 /** มุมมองเริ่มต้น: กลางกรุงเทพฯ */
@@ -61,7 +67,15 @@ registerBlockedProtocol(maplibregl);
  * แผนที่พื้นหลังพร้อมปุ่มควบคุมและ attribution สร้างแผนที่ครั้งเดียว สลับพื้นหลังด้วยการเปลี่ยน style
  * ความสูงมาจากผู้เรียก (`className`) ตัวแผงยืดเต็มความกว้าง
  */
-export function MapPanel({ className, children, onHandle, sheet, overlay, hideControls = false }: MapPanelProps) {
+export function MapPanel({
+  className,
+  children,
+  onHandle,
+  sheet,
+  overlay,
+  hideControls = false,
+  onLocated,
+}: MapPanelProps) {
   const [region, setRegion] = useState<HTMLDivElement | null>(null);
   const basemap = useBasemap();
   const catalogue = useAttribution();
@@ -84,11 +98,13 @@ export function MapPanel({ className, children, onHandle, sheet, overlay, hideCo
   const goToMe = async () => {
     const point = await locate();
     const map = handle.current;
-    if (!point || !map) return;
-    map.easeTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), LOCATE_ZOOM) });
+    if (!point) return;
+    map?.easeTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), LOCATE_ZOOM) });
+    onLocated?.([point.lng, point.lat]);
   };
 
   const basemapNotice = MAP_TEXT.basemap[basemap.state];
+  const entries = attributionEntries(catalogue);
   const canRetry = basemap.state === "fallback" || basemap.state === "blank";
 
   return (
@@ -102,7 +118,9 @@ export function MapPanel({ className, children, onHandle, sheet, overlay, hideCo
         role="region"
         aria-label={UI_STRINGS.map.region}
         // overflow-clip ไม่ใช่ overflow-hidden: โฟกัสปุ่มในแผงล่างต้องไม่เลื่อนกรอบแผนที่ (hidden ยังเลื่อนด้วยโค้ดได้)
-        className="relative min-h-40 flex-1 overflow-clip"
+        // select-none และปิด touch-callout: iOS Safari กดค้างแล้วเปิดเมนูเลือกข้อความ/แว่นขยาย และยกเลิก touch
+        // ทำให้กดค้างเพื่อปักหมุด (usePickPoint) ไม่ทำงาน
+        className="relative min-h-40 flex-1 overflow-clip select-none [-webkit-touch-callout:none]"
       >
         {/* ล้อม children ด้วย: ชั้นของผู้เรียกที่พังต้องไม่ทำให้ attribution และทั้งหน้าหายไป */}
         <div className="absolute inset-0 bg-map-land">
@@ -141,7 +159,21 @@ export function MapPanel({ className, children, onHandle, sheet, overlay, hideCo
           </UiErrorBoundary>
         </div>
         {/* ข้อความอยู่มุมบนซ้าย ปุ่มควบคุมอยู่มุมล่างขวา */}
-        <div className="pointer-events-none absolute top-3 right-3 left-3 flex flex-col items-start gap-2">
+        <div
+          className={cn(
+            "pointer-events-none absolute top-3 left-3 flex flex-col items-start gap-2",
+            // มือถือที่มีแผงล่าง: ปุ่มตำแหน่งอยู่มุมบนขวา เว้นที่ให้ข้อความ
+            sheet && !desktop && !hideControls ? "right-16" : "right-3",
+          )}
+        >
+          {/* มือถือ: attribution และข้อจำกัดอยู่ในกรอบแผนที่บรรทัดเดียว ไม่มีแถบใต้แผนที่ (แผงล่างและ TabBar ไม่ถูกเบียด) */}
+          {!desktop ? (
+            <CompactAttribution
+              entries={entries}
+              tilesText={basemap.tilesText}
+              tilesSource={basemap.state === "primary" || basemap.state === "loadingPrimary" ? "openfreemap" : basemap.state === "fallback" ? "osm" : "none"}
+            />
+          ) : null}
           {overlay ? (
             <div data-testid="map-overlay" className="pointer-events-auto w-full max-w-md">
               {overlay}
@@ -164,18 +196,41 @@ export function MapPanel({ className, children, onHandle, sheet, overlay, hideCo
             </Button>
           ) : null}
         </div>
-        <div className="absolute right-3 bottom-3" hidden={hideControls}>
-          <MapControls
-            compact={!desktop}
-            onZoom={(d) => (d === 1 ? handle.current?.zoomIn() : handle.current?.zoomOut())}
-            onPan={(dir) => handle.current?.panBy(PAN_DELTA[dir])}
-            onLocate={() => void goToMe()}
-          />
-        </div>
+        {/* ปุ่มซูม เลื่อน และตำแหน่งของฉันแสดงเฉพาะ desktop: บนมือถือปุ่มกินพื้นที่แผนที่และบังหมุด
+            ใช้นิ้วลากและถ่างแทน ส่วนการเลือกจุดมีปุ่ม "ใช้จุดกลางแผนที่" ในหน้าที่เลือกจุด */}
+        {/* มือถือ: เหลือปุ่มตำแหน่งของฉันปุ่มเดียว (มีแผงล่างอยู่มุมบนขวาเพื่อไม่ให้แผงบัง) */}
+        {!desktop && !hideControls ? (
+          <div className={cn("absolute right-3", sheet ? "top-3" : "bottom-3")}>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={UI_STRINGS.map.locate}
+              className="bg-card shadow-sm"
+              onClick={() => void goToMe()}
+            >
+              <span aria-hidden="true">◎</span>
+            </Button>
+          </div>
+        ) : null}
+        {desktop && !hideControls ? (
+          <div className="absolute right-3 bottom-3">
+            <MapControls
+              compact={false}
+              onZoom={(d) => (d === 1 ? handle.current?.zoomIn() : handle.current?.zoomOut())}
+              onPan={(dir) => handle.current?.panBy(PAN_DELTA[dir])}
+              onLocate={() => void goToMe()}
+            />
+          </div>
+        ) : null}
         {sheet && region ? sheet(region) : null}
       </div>
-      <AttributionBar entries={attributionEntries(catalogue)} tilesText={basemap.tilesText} />
-      <MapLimits />
+      {desktop ? (
+        <>
+          <AttributionBar entries={entries} tilesText={basemap.tilesText} />
+          <MapLimits />
+        </>
+      ) : null}
     </div>
   );
 }

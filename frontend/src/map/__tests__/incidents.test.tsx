@@ -2,7 +2,7 @@ import { act, render, renderHook, screen, waitFor } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type { MapRef } from "react-map-gl/maplibre";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CenterMark, fromApiIncident, fromApiIncidents, IncidentPins, PickedPoint, pickCenter, pinLabel, useIncidents, usePickPoint } from "..";
+import { CenterMark, fromApiIncident, fromApiIncidents, IncidentPins, PickedPoint, pickAt, pickCenter, pinLabel, useIncidents, usePickPoint } from "..";
 import { ageLong, ageMinutes, ageShort } from "../incidents/age";
 import { CLICK_GUARD_MS, inServiceArea, LONG_PRESS_MS } from "../incidents/pick-point";
 import { API_ITIC, API_USER, eventMap, NOW } from "./incident-fixtures";
@@ -167,6 +167,14 @@ describe("pickCenter (ทางเลือกแทนการกดค้า�
     pickCenter(at(99, 13.75), { onPick, onOutOfArea });
     expect(onPick).not.toHaveBeenCalled();
     expect(onOutOfArea).toHaveBeenCalledWith([99, 13.75]);
+  });
+  it("pickAt: ตำแหน่งของฉันในพื้นที่ส่งให้ฟอร์ม นอกพื้นที่ไม่ส่ง", () => {
+    const onPick = vi.fn();
+    const onOutOfArea = vi.fn();
+    pickAt([100.5, 13.75], { onPick, onOutOfArea });
+    pickAt([98, 8], { onPick, onOutOfArea });
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(onOutOfArea).toHaveBeenCalledWith([98, 8]);
   });
   it("ไม่มีแผนที่ไม่ทำอะไร", () => {
     const onPick = vi.fn();

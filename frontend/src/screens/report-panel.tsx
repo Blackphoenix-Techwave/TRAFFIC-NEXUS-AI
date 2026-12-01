@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import { ApiError, api, type LonLat } from "@/api/app";
-import { CenterMark, IncidentPins, MapPanel, PickedPoint, pickCenter, useIncidents, usePickPoint } from "@/map";
+import { CenterMark, IncidentPins, MapPanel, PickedPoint, pickAt, pickCenter, useIncidents, usePickPoint } from "@/map";
 import { INCIDENT_TEXT } from "@/map/strings";
 import { ErrorText } from "@/ui/components/display-parts";
 import { Button } from "@/ui/primitives/button";
@@ -189,7 +189,12 @@ export function ReportMap({
       <p className="text-caption text-subtle-foreground">{R.pickHint}</p>
       {/* ความสูงขั้นต่ำแทนความสูงคงที่: แถบ attribution และข้อจำกัดของข้อมูลขึ้นหลายบรรทัดบนมือถือได้โดยไม่ถูกตัด
           และกรอบแผนที่ยังสูงพอให้ปุ่มควบคุมไม่บังเป้ากลาง */}
-      <MapPanel className="min-h-[36rem] overflow-hidden rounded-lg border" onHandle={setMap}>
+      {/* ปุ่มตำแหน่งของฉันบนแผนที่ = ปักจุดแจ้งเหตุที่ตำแหน่งปัจจุบัน */}
+      <MapPanel
+        className="min-h-[36rem] overflow-hidden rounded-lg border"
+        onHandle={setMap}
+        onLocated={(p) => pickAt(p, { onPick, onOutOfArea })}
+      >
         <IncidentPins incidents={incidents} />
         <PickedPoint point={point} />
         <CenterMark />

@@ -9,7 +9,7 @@ import { ATTRIBUTION_TEXT } from "@/strings";
 import { UI_STRINGS } from "@/ui/strings.th";
 
 import { MapPanel } from "..";
-import { LIMITS_TEXT, MAP_TEXT } from "../strings";
+import { COMPACT_ATTR_TEXT, LIMITS_TEXT, MAP_TEXT } from "../strings";
 import { BLANK_MAP_STYLE, FALLBACK_STYLE, PRIMARY_STYLE, THAI_NAME } from "../styles";
 import { fakeMaps, primaryStyle, theMap } from "./fake-map";
 import {
@@ -42,14 +42,25 @@ const failSource = () => theMap().emit("onError", { error: { name: "Error" } });
 
 let consoleCalls: () => unknown[][];
 
+// ปุ่มควบคุมแผนที่แสดงเฉพาะ desktop: เทสต์ส่วนใหญ่จำลองจอ desktop ส่วนเทสต์มือถือสลับเอง
+let desktopScreen = true;
+const realMatchMedia = window.matchMedia;
 beforeEach(() => {
   fakeMaps.length = 0;
   api.catalogue = null;
   consoleCalls = captureConsole();
+  desktopScreen = true;
+  window.matchMedia = ((query: string) => ({
+    ...realMatchMedia(query),
+    matches: query.includes("min-width: 1024px") ? desktopScreen : false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as typeof window.matchMedia;
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  window.matchMedia = realMatchMedia;
   removeGeolocation();
   localStorage.clear();
   sessionStorage.clear();
@@ -246,6 +257,51 @@ describe("MapPanel: แผนที่และพื้นหลัง", () => 
     const box = within(region).getByTestId("map-overlay");
     expect(box).toHaveClass("pointer-events-auto");
     expect(within(box).getByRole("button", { name: "hud" })).toBeInTheDocument();
+  });
+  it("มือถือเหลือปุ่มตำแหน่งของฉันปุ่มเดียว ไม่มีปุ่มซูมและเลื่อน", () => {
+    desktopScreen = false;
+    render(<MapPanel />);
+    expect(screen.queryByRole("button", { name: UI_STRINGS.map.zoomIn })).toBeNull();
+    expect(screen.queryByRole("button", { name: UI_STRINGS.map.panUp })).toBeNull();
+    expect(screen.getByRole("button", { name: UI_STRINGS.map.locate })).toBeInTheDocument();
+  });
+  it("มือถือ: attribution ย่อในกรอบแผนที่ เห็นทุกแหล่งและข้อจำกัดหลักตลอด ไม่มีแถบใต้แผนที่", async () => {
+    desktopScreen = false;
+    render(<MapPanel />);
+    const region = screen.getByRole("region", { name: UI_STRINGS.map.region });
+    const compact = within(region).getByTestId("compact-attribution");
+    for (const name of ["© OpenStreetMap", "iTIC", "Open-Meteo", "OpenFreeMap"]) expect(compact).toHaveTextContent(name);
+    expect(compact).toHaveTextContent(COMPACT_ATTR_TEXT.limitShort);
+    // ไม่มีแถบใต้แผนที่จนกว่าจะเปิด ⓘ
+    expect(screen.queryByTestId("attribution-bar")).toBeNull();
+    const info = within(compact).getByRole("button", { name: COMPACT_ATTR_TEXT.open });
+    expect(info).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(info);
+    expect(within(compact).getByTestId("attr-osm")).toHaveTextContent(ATTRIBUTION_TEXT.osm);
+    expect(within(compact).getByTestId("attr-itic")).toHaveTextContent(ATTRIBUTION_TEXT.itic);
+    for (const t of LIMITS_TEXT.items) expect(within(compact).getByTestId("map-limits")).toHaveTextContent(t);
+    expect(within(compact).getByRole("button", { name: COMPACT_ATTR_TEXT.close })).toHaveAttribute("aria-expanded", "true");
+  });
+  it("desktop: ไม่มี attribution ย่อ ใช้แถบใต้แผนที่", () => {
+    render(<MapPanel />);
+    expect(screen.queryByTestId("compact-attribution")).toBeNull();
+    expect(screen.getByTestId("attribution-bar")).toBeInTheDocument();
+  });
+  it("มือถือ: กดตำแหน่งของฉันแล้วเลื่อนกล้องและส่งจุด [lon, lat] ให้ onLocated ไม่ log", async () => {
+    desktopScreen = false;
+    installGeolocation(fakeGeolocation());
+    const onLocated = vi.fn();
+    render(<MapPanel onLocated={onLocated} />);
+    await act(async () => {});
+    await userEvent.click(screen.getByRole("button", { name: UI_STRINGS.map.locate }));
+    expect(onLocated).toHaveBeenCalledWith([FIXTURE_COORDS.longitude, FIXTURE_COORDS.latitude]);
+    expect(theMap().easeTo).toHaveBeenCalled();
+    expect(consoleCalls().join(" ")).not.toContain(String(FIXTURE_COORDS.latitude));
+  });
+  it("hideControls ซ่อนปุ่มตำแหน่งบนมือถือด้วย", () => {
+    desktopScreen = false;
+    render(<MapPanel hideControls />);
+    expect(screen.queryByRole("button", { name: UI_STRINGS.map.locate })).toBeNull();
   });
   it("hideControls ซ่อนปุ่มซูมและเลื่อน ไม่ส่งก็แสดงตามปกติ", () => {
     const { rerender } = render(<MapPanel hideControls />);

@@ -41,8 +41,9 @@ export const JOB_TEXT: Record<JobState, string> = {
 export const RESTART_NOTICE = "ข้อมูลที่ปักและผลจำลองจะหายเมื่อรีสตาร์ตระบบ";
 export const GEO_UNAVAILABLE = "ค้นหาสถานที่ไม่ได้ในขณะนี้ กรุณาปักหมุดบนแผนที่เอง";
 export const ATTRIBUTION_TEXT = {
-  osm: "แผนที่และข้อมูลถนน © OpenStreetMap contributors (ODbL)",
-  itic: "ข้อมูลเหตุการณ์: iTIC Foundation / Longdo Traffic (CC-BY 4.0)",
+  // ข้อความสั้นให้แถบ attribution บนมือถือไม่กินพื้นที่แผนที่ ยังบอกเจ้าของและสัญญาอนุญาตครบ (ลิงก์อยู่ที่ข้อความ)
+  osm: "© OpenStreetMap contributors (ODbL)",
+  itic: "เหตุ: iTIC / Longdo Traffic (CC-BY 4.0)",
   tiles: "ไทล์แผนที่: OpenStreetMap",
 };
 
